@@ -8,6 +8,12 @@ add_subdirectory("libs/krpc")
 # 3. Наш головний файл
 add_executable(test checking_systems.cpp)
 
+# Мы приказываем компилятору считать папку include главной базой
+target_include_directories(test PRIVATE 
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    libs/krpc/include
+)
+
 # 4. Лінкуємо все разом. 
 # Зверни увагу: kRPC тепер сам передасть нам шляхи до ASIO і Protobuf, 
 # тому нам більше не треба писати target_include_directories та find_package!
