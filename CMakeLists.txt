@@ -5,8 +5,12 @@ project(checking_system)
 # 2. Підключаємо нову папку
 add_subdirectory("libs/krpc")
 
+
+
 # 3. Наш головний файл
-add_executable(test checking_systems.cpp)
+add_executable(test checking_systems.cpp 
+math/math_utils.cpp)
+
 
 # Мы приказываем компилятору считать папку include главной базой
 target_include_directories(test PRIVATE 
