@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.15)
-project(krpc VERSION 0.6.0 LANGUAGES CXX)
+project(krpc VERSION 0.8.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,7 +34,7 @@ if(KRPC_FETCH_PROTOBUF)
   endif()
   FetchContent_Declare(protobuf
     GIT_REPOSITORY https://github.com/protocolbuffers/protobuf.git
-    GIT_TAG        v35.1
+    GIT_TAG        v36.2
     GIT_SHALLOW    TRUE)
   FetchContent_MakeAvailable(protobuf)
   include("${protobuf_SOURCE_DIR}/cmake/protobuf-generate.cmake")
@@ -52,8 +52,8 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 if(KRPC_FETCH_ASIO)
   message(STATUS "Fetching ASIO via FetchContent...")
   FetchContent_Declare(asio
-    URL      https://github.com/chriskohlhoff/asio/archive/refs/tags/asio-1-38-0.tar.gz
-    URL_HASH SHA256=5cf78ede456fd13b95fe692711f4f689be26c826f1f5541c7a1df3aa32bd9dbd
+    URL      https://github.com/chriskohlhoff/asio/archive/refs/tags/asio-1-39-0.tar.gz
+    URL_HASH SHA256=cc27087fad4b6d85c6b8e4c896c57144b417cfc5a5eab9e204565f51adaec1de
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
   FetchContent_GetProperties(asio)
   if(NOT asio_POPULATED)
@@ -64,9 +64,11 @@ if(KRPC_FETCH_ASIO)
     INTERFACE_INCLUDE_DIRECTORIES "${asio_SOURCE_DIR}/asio/include")
   set(asio_FETCHED TRUE)
 else()
-  find_package(Asio)
+  # Unix domain sockets, which the local socket transport is carried over, reached Windows
+  # in ASIO 1.20.
+  find_package(Asio 1.20.0)
   if(NOT Asio_FOUND)
-    message(FATAL_ERROR "ASIO not found. Install ASIO, set ASIO_ROOT to its location, "
+    message(FATAL_ERROR "ASIO 1.20.0 or later not found. Install ASIO, set ASIO_ROOT to its location, "
             "or set KRPC_FETCH_ASIO=ON (or KRPC_FETCH_DEPS=ON) to download it automatically via FetchContent.")
   endif()
 endif()
