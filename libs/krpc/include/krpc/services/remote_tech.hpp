@@ -1,7 +1,11 @@
 #pragma once
 
+#include <cstddef>
+#include <functional>
+#include <limits>
 #include <map>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -10,16 +14,29 @@
 #include <krpc/encoder.hpp>
 #include <krpc/error.hpp>
 #include <krpc/event.hpp>
-#include <krpc/object.hpp>
-#include <krpc/service.hpp>
+#include <krpc/hash.hpp>
+#include <krpc/remote_object.hpp>
+#include <krpc/remote_service.hpp>
 #include <krpc/stream.hpp>
+
+#include <krpc/services/space_center.hpp>
+
+// Generated code uses the deprecated declarations it makes, such as a stream of a deprecated
+// structure. A use in a program still warns.
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
 
 namespace krpc {
 namespace services {
 
-class RemoteTech : public Service {
+class RemoteTech : public ::krpc::RemoteService {
  public:
-  explicit RemoteTech(Client* client);
+  explicit RemoteTech(const ::krpc::Connection& connection);
 
   // Class forward declarations
   class Antenna;
@@ -27,7 +44,7 @@ class RemoteTech : public Service {
 
   /**
    * The type of object an antenna is targetting.
-   * See RemoteTech::Antenna::target.
+   * See krpc::services::RemoteTech::Antenna::target().
    */
   enum struct Target {
     /**
@@ -88,12 +105,21 @@ class RemoteTech : public Service {
 
   ::krpc::schema::ProcedureCall ground_stations_call();
 
+  static ::krpc::schema::ProcedureCall antenna_call_template();
+
+  static ::krpc::schema::ProcedureCall comms_call_template();
+
+  static ::krpc::schema::ProcedureCall available_call_template();
+
+  static ::krpc::schema::ProcedureCall ground_stations_call_template();
+
   /**
-   * A RemoteTech antenna. Obtained by calling RemoteTech::Comms::antennas or RemoteTech::antenna.
+   * A RemoteTech antenna. Obtained by calling krpc::services::RemoteTech::Comms::antennas() or krpc::services::RemoteTech::antenna().
    */
-  class Antenna : public krpc::Object<Antenna> {
+  class Antenna : public ::krpc::RemoteObject<Antenna> {
    public:
-    explicit Antenna(Client* client = nullptr, uint64_t id = 0);
+    Antenna();
+    Antenna(const ::krpc::Connection& connection, uint64_t id);
 
     /**
      * Whether the antenna has a connection.
@@ -107,17 +133,17 @@ class RemoteTech : public Service {
 
     /**
      * The object that the antenna is targetting.
-     * This property can be used to set the target to RemoteTech::Target::none or RemoteTech::Target::active_vessel.
-     * To set the target to a celestial body, ground station or vessel see RemoteTech::Antenna::target_body,
-     * RemoteTech::Antenna::target_ground_station and RemoteTech::Antenna::target_vessel.
+     * This property can be used to set the target to krpc::services::RemoteTech::Target::none or krpc::services::RemoteTech::Target::active_vessel.
+     * To set the target to a celestial body, ground station or vessel see krpc::services::RemoteTech::Antenna::target_body(),
+     * krpc::services::RemoteTech::Antenna::target_ground_station() and krpc::services::RemoteTech::Antenna::target_vessel().
      */
     RemoteTech::Target target();
 
     /**
      * The object that the antenna is targetting.
-     * This property can be used to set the target to RemoteTech::Target::none or RemoteTech::Target::active_vessel.
-     * To set the target to a celestial body, ground station or vessel see RemoteTech::Antenna::target_body,
-     * RemoteTech::Antenna::target_ground_station and RemoteTech::Antenna::target_vessel.
+     * This property can be used to set the target to krpc::services::RemoteTech::Target::none or krpc::services::RemoteTech::Target::active_vessel.
+     * To set the target to a celestial body, ground station or vessel see krpc::services::RemoteTech::Antenna::target_body(),
+     * krpc::services::RemoteTech::Antenna::target_ground_station() and krpc::services::RemoteTech::Antenna::target_vessel().
      */
     void set_target(RemoteTech::Target value);
 
@@ -182,14 +208,35 @@ class RemoteTech : public Service {
     ::krpc::schema::ProcedureCall target_vessel_call();
 
     ::krpc::schema::ProcedureCall set_target_vessel_call(SpaceCenter::Vessel value);
+
+    static ::krpc::schema::ProcedureCall has_connection_call_template();
+
+    static ::krpc::schema::ProcedureCall part_call_template();
+
+    static ::krpc::schema::ProcedureCall target_call_template();
+
+    static ::krpc::schema::ProcedureCall set_target_call_template();
+
+    static ::krpc::schema::ProcedureCall target_body_call_template();
+
+    static ::krpc::schema::ProcedureCall set_target_body_call_template();
+
+    static ::krpc::schema::ProcedureCall target_ground_station_call_template();
+
+    static ::krpc::schema::ProcedureCall set_target_ground_station_call_template();
+
+    static ::krpc::schema::ProcedureCall target_vessel_call_template();
+
+    static ::krpc::schema::ProcedureCall set_target_vessel_call_template();
   };
 
   /**
    * Communications for a vessel.
    */
-  class Comms : public krpc::Object<Comms> {
+  class Comms : public ::krpc::RemoteObject<Comms> {
    public:
-    explicit Comms(Client* client = nullptr, uint64_t id = 0);
+    Comms();
+    Comms(const ::krpc::Connection& connection, uint64_t id);
 
     /**
      * The signal delay between the this vessel and another vessel, in seconds.
@@ -272,6 +319,24 @@ class RemoteTech : public Service {
     ::krpc::schema::ProcedureCall signal_delay_to_ground_station_call();
 
     ::krpc::schema::ProcedureCall vessel_call();
+
+    static ::krpc::schema::ProcedureCall signal_delay_to_vessel_call_template();
+
+    static ::krpc::schema::ProcedureCall antennas_call_template();
+
+    static ::krpc::schema::ProcedureCall has_connection_call_template();
+
+    static ::krpc::schema::ProcedureCall has_connection_to_ground_station_call_template();
+
+    static ::krpc::schema::ProcedureCall has_flight_computer_call_template();
+
+    static ::krpc::schema::ProcedureCall has_local_control_call_template();
+
+    static ::krpc::schema::ProcedureCall signal_delay_call_template();
+
+    static ::krpc::schema::ProcedureCall signal_delay_to_ground_station_call_template();
+
+    static ::krpc::schema::ProcedureCall vessel_call_template();
   };
 };
 
@@ -287,471 +352,643 @@ namespace encoder {
 
 namespace decoder {
 
-  inline void decode(services::RemoteTech::Target& value, const std::string& data, Client* client) {
+  inline void decode(services::RemoteTech::Target& value, const std::string& data, ::krpc::Connection* connection) {
     int32_t x;
-    decode(x, data, client);
+    decode(x, data, connection);
     value = static_cast<services::RemoteTech::Target>(x);
   }
 
 }  // namespace decoder
+// A collection encoder or decoder calls encode and decode on the type it contains
+// without qualifying them. The ones above are declared after those templates, so
+// argument dependent lookup is what reaches them. It searches the namespace that
+// encloses the type, which is this one. These name the same functions here, as a
+// second function with the same signature is ambiguous to a compiler that finds both.
+namespace services {
+  using krpc::encoder::encode;
+  using krpc::decoder::decode;
+}  // namespace services
 
 namespace services {
 
-inline RemoteTech::RemoteTech(Client* client):
-  Service(client) {
+inline RemoteTech::RemoteTech(const ::krpc::Connection& connection):
+  RemoteService(connection) {
 }
 
 inline RemoteTech::Antenna RemoteTech::antenna(SpaceCenter::Part part) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(part));
-  std::string _data = this->_client->invoke("RemoteTech", "Antenna", _args);
-  RemoteTech::Antenna _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(part));
+  auto _data = this->_connection.invoke("RemoteTech", "Antenna", _args, ::krpc::Connection::Returns::value);
+  RemoteTech::Antenna _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline RemoteTech::Comms RemoteTech::comms(SpaceCenter::Vessel vessel) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(vessel));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms", _args);
-  RemoteTech::Comms _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(vessel));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms", _args, ::krpc::Connection::Returns::value);
+  RemoteTech::Comms _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline bool RemoteTech::available() {
-  std::string _data = this->_client->invoke("RemoteTech", "get_Available");
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  auto _data = this->_connection.invoke("RemoteTech", "get_Available", {}, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline std::vector<std::string> RemoteTech::ground_stations() {
-  std::string _data = this->_client->invoke("RemoteTech", "get_GroundStations");
-  std::vector<std::string> _result;
-  decoder::decode(_result, _data, this->_client);
+  auto _data = this->_connection.invoke("RemoteTech", "get_GroundStations", {}, ::krpc::Connection::Returns::value);
+  std::vector<std::string> _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline ::krpc::Stream<RemoteTech::Antenna> RemoteTech::antenna_stream(SpaceCenter::Part part) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(part));
-  return ::krpc::Stream<RemoteTech::Antenna>(this->_client, this->_client->build_call("RemoteTech", "Antenna", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(part));
+  return ::krpc::Stream<RemoteTech::Antenna>(this->_connection, this->_connection.build_call("RemoteTech", "Antenna", _args));
 }
 
 inline ::krpc::Stream<RemoteTech::Comms> RemoteTech::comms_stream(SpaceCenter::Vessel vessel) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(vessel));
-  return ::krpc::Stream<RemoteTech::Comms>(this->_client, this->_client->build_call("RemoteTech", "Comms", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(vessel));
+  return ::krpc::Stream<RemoteTech::Comms>(this->_connection, this->_connection.build_call("RemoteTech", "Comms", _args));
 }
 
 inline ::krpc::Stream<bool> RemoteTech::available_stream() {
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("RemoteTech", "get_Available"));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("RemoteTech", "get_Available"));
 }
 
 inline ::krpc::Stream<std::vector<std::string>> RemoteTech::ground_stations_stream() {
-  return ::krpc::Stream<std::vector<std::string>>(this->_client, this->_client->build_call("RemoteTech", "get_GroundStations"));
+  return ::krpc::Stream<std::vector<std::string>>(this->_connection, this->_connection.build_call("RemoteTech", "get_GroundStations"));
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::antenna_call(SpaceCenter::Part part) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(part));
-  return this->_client->build_call("RemoteTech", "Antenna", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(part));
+  return this->_connection.build_call("RemoteTech", "Antenna", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::comms_call(SpaceCenter::Vessel vessel) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(vessel));
-  return this->_client->build_call("RemoteTech", "Comms", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(vessel));
+  return this->_connection.build_call("RemoteTech", "Comms", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::available_call() {
-  return this->_client->build_call("RemoteTech", "get_Available");
+  return this->_connection.build_call("RemoteTech", "get_Available");
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::ground_stations_call() {
-  return this->_client->build_call("RemoteTech", "get_GroundStations");
+  return this->_connection.build_call("RemoteTech", "get_GroundStations");
 }
 
-inline RemoteTech::Antenna::Antenna(Client* client, uint64_t id):
-  Object(client, "RemoteTech::Antenna", id) {}
+inline ::krpc::schema::ProcedureCall RemoteTech::antenna_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::comms_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::available_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "get_Available");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::ground_stations_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "get_GroundStations");
+}
+
+inline RemoteTech::Antenna::Antenna():
+  RemoteObject("RemoteTech::Antenna") {}
+
+inline RemoteTech::Antenna::Antenna(const ::krpc::Connection& connection, uint64_t id):
+  RemoteObject(connection, "RemoteTech::Antenna", id) {}
 
 inline bool RemoteTech::Antenna::has_connection() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Antenna_get_HasConnection", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Antenna_get_HasConnection", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline SpaceCenter::Part RemoteTech::Antenna::part() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Antenna_get_Part", _args);
-  SpaceCenter::Part _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Antenna_get_Part", _args, ::krpc::Connection::Returns::value);
+  SpaceCenter::Part _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline RemoteTech::Target RemoteTech::Antenna::target() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Antenna_get_Target", _args);
-  RemoteTech::Target _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Antenna_get_Target", _args, ::krpc::Connection::Returns::value);
+  RemoteTech::Target _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void RemoteTech::Antenna::set_target(RemoteTech::Target value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("RemoteTech", "Antenna_set_Target", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("RemoteTech", "Antenna_set_Target", _args, ::krpc::Connection::Returns::value);
 }
 
 inline SpaceCenter::CelestialBody RemoteTech::Antenna::target_body() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Antenna_get_TargetBody", _args);
-  SpaceCenter::CelestialBody _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Antenna_get_TargetBody", _args, ::krpc::Connection::Returns::value);
+  SpaceCenter::CelestialBody _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void RemoteTech::Antenna::set_target_body(SpaceCenter::CelestialBody value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("RemoteTech", "Antenna_set_TargetBody", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("RemoteTech", "Antenna_set_TargetBody", _args, ::krpc::Connection::Returns::value);
 }
 
 inline std::string RemoteTech::Antenna::target_ground_station() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Antenna_get_TargetGroundStation", _args);
-  std::string _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Antenna_get_TargetGroundStation", _args, ::krpc::Connection::Returns::value);
+  std::string _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void RemoteTech::Antenna::set_target_ground_station(std::string value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("RemoteTech", "Antenna_set_TargetGroundStation", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("RemoteTech", "Antenna_set_TargetGroundStation", _args, ::krpc::Connection::Returns::value);
 }
 
 inline SpaceCenter::Vessel RemoteTech::Antenna::target_vessel() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Antenna_get_TargetVessel", _args);
-  SpaceCenter::Vessel _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Antenna_get_TargetVessel", _args, ::krpc::Connection::Returns::value);
+  SpaceCenter::Vessel _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void RemoteTech::Antenna::set_target_vessel(SpaceCenter::Vessel value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("RemoteTech", "Antenna_set_TargetVessel", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("RemoteTech", "Antenna_set_TargetVessel", _args, ::krpc::Connection::Returns::value);
 }
 
 inline ::krpc::Stream<bool> RemoteTech::Antenna::has_connection_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("RemoteTech", "Antenna_get_HasConnection", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("RemoteTech", "Antenna_get_HasConnection", _args));
 }
 
 inline ::krpc::Stream<SpaceCenter::Part> RemoteTech::Antenna::part_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<SpaceCenter::Part>(this->_client, this->_client->build_call("RemoteTech", "Antenna_get_Part", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<SpaceCenter::Part>(this->_connection, this->_connection.build_call("RemoteTech", "Antenna_get_Part", _args));
 }
 
 inline ::krpc::Stream<RemoteTech::Target> RemoteTech::Antenna::target_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<RemoteTech::Target>(this->_client, this->_client->build_call("RemoteTech", "Antenna_get_Target", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<RemoteTech::Target>(this->_connection, this->_connection.build_call("RemoteTech", "Antenna_get_Target", _args));
 }
 
 inline ::krpc::Stream<SpaceCenter::CelestialBody> RemoteTech::Antenna::target_body_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<SpaceCenter::CelestialBody>(this->_client, this->_client->build_call("RemoteTech", "Antenna_get_TargetBody", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<SpaceCenter::CelestialBody>(this->_connection, this->_connection.build_call("RemoteTech", "Antenna_get_TargetBody", _args));
 }
 
 inline ::krpc::Stream<std::string> RemoteTech::Antenna::target_ground_station_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<std::string>(this->_client, this->_client->build_call("RemoteTech", "Antenna_get_TargetGroundStation", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<std::string>(this->_connection, this->_connection.build_call("RemoteTech", "Antenna_get_TargetGroundStation", _args));
 }
 
 inline ::krpc::Stream<SpaceCenter::Vessel> RemoteTech::Antenna::target_vessel_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<SpaceCenter::Vessel>(this->_client, this->_client->build_call("RemoteTech", "Antenna_get_TargetVessel", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<SpaceCenter::Vessel>(this->_connection, this->_connection.build_call("RemoteTech", "Antenna_get_TargetVessel", _args));
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::has_connection_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Antenna_get_HasConnection", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Antenna_get_HasConnection", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::part_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Antenna_get_Part", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Antenna_get_Part", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::target_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Antenna_get_Target", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Antenna_get_Target", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::set_target_call(RemoteTech::Target value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("RemoteTech", "Antenna_set_Target", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("RemoteTech", "Antenna_set_Target", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::target_body_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Antenna_get_TargetBody", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Antenna_get_TargetBody", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::set_target_body_call(SpaceCenter::CelestialBody value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("RemoteTech", "Antenna_set_TargetBody", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("RemoteTech", "Antenna_set_TargetBody", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::target_ground_station_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Antenna_get_TargetGroundStation", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Antenna_get_TargetGroundStation", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::set_target_ground_station_call(std::string value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("RemoteTech", "Antenna_set_TargetGroundStation", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("RemoteTech", "Antenna_set_TargetGroundStation", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::target_vessel_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Antenna_get_TargetVessel", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Antenna_get_TargetVessel", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::set_target_vessel_call(SpaceCenter::Vessel value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("RemoteTech", "Antenna_set_TargetVessel", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("RemoteTech", "Antenna_set_TargetVessel", _args);
 }
 
-inline RemoteTech::Comms::Comms(Client* client, uint64_t id):
-  Object(client, "RemoteTech::Comms", id) {}
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::has_connection_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_get_HasConnection");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::part_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_get_Part");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::target_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_get_Target");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::set_target_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_set_Target");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::target_body_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_get_TargetBody");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::set_target_body_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_set_TargetBody");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::target_ground_station_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_get_TargetGroundStation");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::set_target_ground_station_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_set_TargetGroundStation");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::target_vessel_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_get_TargetVessel");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Antenna::set_target_vessel_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Antenna_set_TargetVessel");
+}
+
+inline RemoteTech::Comms::Comms():
+  RemoteObject("RemoteTech::Comms") {}
+
+inline RemoteTech::Comms::Comms(const ::krpc::Connection& connection, uint64_t id):
+  RemoteObject(connection, "RemoteTech::Comms", id) {}
 
 inline double RemoteTech::Comms::signal_delay_to_vessel(SpaceCenter::Vessel other) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(other));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms_SignalDelayToVessel", _args);
-  double _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(other));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms_SignalDelayToVessel", _args, ::krpc::Connection::Returns::value);
+  double _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline std::vector<RemoteTech::Antenna> RemoteTech::Comms::antennas() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms_get_Antennas", _args);
-  std::vector<RemoteTech::Antenna> _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms_get_Antennas", _args, ::krpc::Connection::Returns::value);
+  std::vector<RemoteTech::Antenna> _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline bool RemoteTech::Comms::has_connection() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms_get_HasConnection", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms_get_HasConnection", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline bool RemoteTech::Comms::has_connection_to_ground_station() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms_get_HasConnectionToGroundStation", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms_get_HasConnectionToGroundStation", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline bool RemoteTech::Comms::has_flight_computer() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms_get_HasFlightComputer", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms_get_HasFlightComputer", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline bool RemoteTech::Comms::has_local_control() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms_get_HasLocalControl", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms_get_HasLocalControl", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline double RemoteTech::Comms::signal_delay() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms_get_SignalDelay", _args);
-  double _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms_get_SignalDelay", _args, ::krpc::Connection::Returns::value);
+  double _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline double RemoteTech::Comms::signal_delay_to_ground_station() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms_get_SignalDelayToGroundStation", _args);
-  double _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms_get_SignalDelayToGroundStation", _args, ::krpc::Connection::Returns::value);
+  double _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline SpaceCenter::Vessel RemoteTech::Comms::vessel() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("RemoteTech", "Comms_get_Vessel", _args);
-  SpaceCenter::Vessel _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("RemoteTech", "Comms_get_Vessel", _args, ::krpc::Connection::Returns::value);
+  SpaceCenter::Vessel _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline ::krpc::Stream<double> RemoteTech::Comms::signal_delay_to_vessel_stream(SpaceCenter::Vessel other) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(other));
-  return ::krpc::Stream<double>(this->_client, this->_client->build_call("RemoteTech", "Comms_SignalDelayToVessel", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(other));
+  return ::krpc::Stream<double>(this->_connection, this->_connection.build_call("RemoteTech", "Comms_SignalDelayToVessel", _args));
 }
 
 inline ::krpc::Stream<std::vector<RemoteTech::Antenna>> RemoteTech::Comms::antennas_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<std::vector<RemoteTech::Antenna>>(this->_client, this->_client->build_call("RemoteTech", "Comms_get_Antennas", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<std::vector<RemoteTech::Antenna>>(this->_connection, this->_connection.build_call("RemoteTech", "Comms_get_Antennas", _args));
 }
 
 inline ::krpc::Stream<bool> RemoteTech::Comms::has_connection_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("RemoteTech", "Comms_get_HasConnection", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("RemoteTech", "Comms_get_HasConnection", _args));
 }
 
 inline ::krpc::Stream<bool> RemoteTech::Comms::has_connection_to_ground_station_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("RemoteTech", "Comms_get_HasConnectionToGroundStation", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("RemoteTech", "Comms_get_HasConnectionToGroundStation", _args));
 }
 
 inline ::krpc::Stream<bool> RemoteTech::Comms::has_flight_computer_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("RemoteTech", "Comms_get_HasFlightComputer", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("RemoteTech", "Comms_get_HasFlightComputer", _args));
 }
 
 inline ::krpc::Stream<bool> RemoteTech::Comms::has_local_control_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("RemoteTech", "Comms_get_HasLocalControl", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("RemoteTech", "Comms_get_HasLocalControl", _args));
 }
 
 inline ::krpc::Stream<double> RemoteTech::Comms::signal_delay_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<double>(this->_client, this->_client->build_call("RemoteTech", "Comms_get_SignalDelay", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<double>(this->_connection, this->_connection.build_call("RemoteTech", "Comms_get_SignalDelay", _args));
 }
 
 inline ::krpc::Stream<double> RemoteTech::Comms::signal_delay_to_ground_station_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<double>(this->_client, this->_client->build_call("RemoteTech", "Comms_get_SignalDelayToGroundStation", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<double>(this->_connection, this->_connection.build_call("RemoteTech", "Comms_get_SignalDelayToGroundStation", _args));
 }
 
 inline ::krpc::Stream<SpaceCenter::Vessel> RemoteTech::Comms::vessel_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<SpaceCenter::Vessel>(this->_client, this->_client->build_call("RemoteTech", "Comms_get_Vessel", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<SpaceCenter::Vessel>(this->_connection, this->_connection.build_call("RemoteTech", "Comms_get_Vessel", _args));
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Comms::signal_delay_to_vessel_call(SpaceCenter::Vessel other) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(other));
-  return this->_client->build_call("RemoteTech", "Comms_SignalDelayToVessel", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(other));
+  return this->_connection.build_call("RemoteTech", "Comms_SignalDelayToVessel", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Comms::antennas_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Comms_get_Antennas", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Comms_get_Antennas", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Comms::has_connection_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Comms_get_HasConnection", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Comms_get_HasConnection", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Comms::has_connection_to_ground_station_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Comms_get_HasConnectionToGroundStation", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Comms_get_HasConnectionToGroundStation", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Comms::has_flight_computer_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Comms_get_HasFlightComputer", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Comms_get_HasFlightComputer", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Comms::has_local_control_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Comms_get_HasLocalControl", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Comms_get_HasLocalControl", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Comms::signal_delay_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Comms_get_SignalDelay", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Comms_get_SignalDelay", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Comms::signal_delay_to_ground_station_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Comms_get_SignalDelayToGroundStation", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Comms_get_SignalDelayToGroundStation", _args);
 }
 
 inline ::krpc::schema::ProcedureCall RemoteTech::Comms::vessel_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("RemoteTech", "Comms_get_Vessel", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("RemoteTech", "Comms_get_Vessel", _args);
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Comms::signal_delay_to_vessel_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms_SignalDelayToVessel");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Comms::antennas_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms_get_Antennas");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Comms::has_connection_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms_get_HasConnection");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Comms::has_connection_to_ground_station_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms_get_HasConnectionToGroundStation");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Comms::has_flight_computer_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms_get_HasFlightComputer");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Comms::has_local_control_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms_get_HasLocalControl");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Comms::signal_delay_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms_get_SignalDelay");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Comms::signal_delay_to_ground_station_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms_get_SignalDelayToGroundStation");
+}
+
+inline ::krpc::schema::ProcedureCall RemoteTech::Comms::vessel_call_template() {
+  return ::krpc::Connection::build_call("RemoteTech", "Comms_get_Vessel");
 }
 }  // namespace services
 
 }  // namespace krpc
+
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#pragma warning(pop)
+#endif

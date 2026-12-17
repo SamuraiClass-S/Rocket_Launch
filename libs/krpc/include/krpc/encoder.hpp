@@ -2,9 +2,12 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "krpc/krpc.pb.hpp"
@@ -18,7 +21,7 @@ class MessageLite;
 namespace krpc {
 
 template <typename T>
-class Object;
+class RemoteObject;
 
 namespace encoder {
 
@@ -33,7 +36,7 @@ std::string encode(const char* value);
 std::string encode(const std::string& value);
 std::string encode(const google::protobuf::MessageLite& message);
 template <typename T>
-std::string encode(const Object<T>& object);
+std::string encode(const RemoteObject<T>& object);
 
 template <typename T>
 std::string encode(const std::vector<T>& list);
@@ -42,123 +45,111 @@ std::string encode(const std::map<K, V>& dictionary);
 template <typename T>
 std::string encode(const std::set<T>& set);
 
-/*[[[cog
-import cog
-import itertools
-for n in range(1,int(nargs)+1):
-    cog.out("""
-    template <""" + ', '.join('typename T%d' % i for i in range(n)) + """>
-    std::string encode(const std::tuple<""" + ', '.join('T%d' % i for i in range(n)) + """>&
-tuple);""")
-]]]*/
-
-template <typename T0>
-std::string encode(const std::tuple<T0>& tuple);
-template <typename T0, typename T1>
-std::string encode(const std::tuple<T0, T1>& tuple);
-template <typename T0, typename T1, typename T2>
-std::string encode(const std::tuple<T0, T1, T2>& tuple);
-template <typename T0, typename T1, typename T2, typename T3>
-std::string encode(const std::tuple<T0, T1, T2, T3>& tuple);
-template <typename T0, typename T1, typename T2, typename T3, typename T4>
-std::string encode(const std::tuple<T0, T1, T2, T3, T4>& tuple);
-// [[[end]]]
-
-std::string encode_message_with_size(const google::protobuf::MessageLite& message);
+template <typename... Ts>
+std::string encode(const std::tuple<Ts...>& tuple);
 
 template <typename T>
-inline std::string encode(const Object<T>& object) {
+std::string encode_item(const std::optional<T>& value);
+template <typename T>
+std::string encode_item(const T& value);
+
+std::string encode_message_with_size(const google::protobuf::MessageLite& message);
+/** Encode a message, preceded by its size, into data. Reuses whatever data has already
+    allocated, for a caller that encodes one message after another. */
+void encode_message_with_size(const google::protobuf::MessageLite& message, std::string* data);
+
+template <typename T>
+inline std::string encode(const RemoteObject<T>& object) {
+  if (object._default) throw std::invalid_argument("The object is default-constructed");
   return encode(object._id);
 }
 
+// A collection is sent as a message holding its items, one encoded value each. That message is
+// kept between calls: clearing it reuses the storage the items it held last time have, where a
+// message made for the call goes to the allocator for every item and gives it all back again.
+// It is one per thread, as a stream is added from the thread that reads stream updates while
+// the program is making calls of its own. It is one per element type, which makes it safe to
+// reuse: reaching this function again while it is running takes a collection of itself, which
+// is not a type that can be written.
 template <typename T>
 inline std::string encode(const std::vector<T>& list) {
-  krpc::schema::List listMessage;
+  static thread_local krpc::schema::List listMessage;
+  listMessage.Clear();
   for (typename std::vector<T>::const_iterator x = list.begin(); x != list.end(); ++x)
-    listMessage.add_items(encode(*x));
+    listMessage.add_items(encode_item(*x));
   return encode(listMessage);
 }
 
 template <typename K, typename V>
 inline std::string encode(const std::map<K, V>& dictionary) {
-  krpc::schema::Dictionary dictionaryMessage;
+  static thread_local krpc::schema::Dictionary dictionaryMessage;
+  dictionaryMessage.Clear();
   for (typename std::map<K, V>::const_iterator x = dictionary.begin(); x != dictionary.end(); ++x) {
     schema::DictionaryEntry* entry = dictionaryMessage.add_entries();
     entry->set_key(encode(x->first));
-    entry->set_value(encode(x->second));
+    entry->set_value(encode_item(x->second));
   }
   return encode(dictionaryMessage);
 }
 
 template <typename T>
 inline std::string encode(const std::set<T>& set) {
-  krpc::schema::Set setMessage;
+  static thread_local krpc::schema::Set setMessage;
+  setMessage.Clear();
   for (typename std::set<T>::const_iterator x = set.begin(); x != set.end(); ++x)
     setMessage.add_items(encode(*x));
   return encode(setMessage);
 }
 
-/*[[[cog
-import cog
-import itertools
-for n in range(1,int(nargs)+1):
-    cog.out("""
-template <""" + ', '.join('typename T%d' % i for i in range(n)) + """>
-inline std::string encode(const std::tuple<""" + ', '.join('T%d' % i for i in range(n)) + """>&
-tuple) { krpc::schema::Tuple tupleMessage;
-""")
-    for i in range(n):
-        cog.outl('  tupleMessage.add_items(encode(std::get<%d>(tuple)));' % i)
-    cog.out("""  return encode(tupleMessage);
-}
-""")
-]]]*/
-
-template <typename T0>
-inline std::string encode(const std::tuple<T0>& tuple) {
-  krpc::schema::Tuple tupleMessage;
-  tupleMessage.add_items(encode(std::get<0>(tuple)));
+template <typename... Ts>
+inline std::string encode(const std::tuple<Ts...>& tuple) {
+  // See the note on the list above for why the message this is sent in is kept between calls.
+  static thread_local krpc::schema::Tuple tupleMessage;
+  tupleMessage.Clear();
+  // The message is not captured: it lives for the thread, not for this call.
+  std::apply([](const Ts&... args) { (tupleMessage.add_items(encode_item(args)), ...); }, tuple);
   return encode(tupleMessage);
 }
 
-template <typename T0, typename T1>
-inline std::string encode(const std::tuple<T0, T1>& tuple) {
-  krpc::schema::Tuple tupleMessage;
-  tupleMessage.add_items(encode(std::get<0>(tuple)));
-  tupleMessage.add_items(encode(std::get<1>(tuple)));
-  return encode(tupleMessage);
+// Encode one of the values a collection or a structure holds. A nullable position is a
+// std::optional, and carries a presence bool before its value.
+template <typename T>
+inline std::string encode_item(const std::optional<T>& value) {
+  if (!value) return encode(false);
+  return encode(true) + encode(*value);
 }
 
-template <typename T0, typename T1, typename T2>
-inline std::string encode(const std::tuple<T0, T1, T2>& tuple) {
-  krpc::schema::Tuple tupleMessage;
-  tupleMessage.add_items(encode(std::get<0>(tuple)));
-  tupleMessage.add_items(encode(std::get<1>(tuple)));
-  tupleMessage.add_items(encode(std::get<2>(tuple)));
-  return encode(tupleMessage);
+template <typename T>
+inline std::string encode_item(const T& value) {
+  return encode(value);
 }
 
-template <typename T0, typename T1, typename T2, typename T3>
-inline std::string encode(const std::tuple<T0, T1, T2, T3>& tuple) {
-  krpc::schema::Tuple tupleMessage;
-  tupleMessage.add_items(encode(std::get<0>(tuple)));
-  tupleMessage.add_items(encode(std::get<1>(tuple)));
-  tupleMessage.add_items(encode(std::get<2>(tuple)));
-  tupleMessage.add_items(encode(std::get<3>(tuple)));
-  return encode(tupleMessage);
+// An encoded argument value together with whether the argument is null. A null argument
+// is signaled by is_null on the wire and leaves the value field unset.
+struct Value {
+  std::string value;
+  bool is_null;
+  // Implicit so a plain encoded value (the common, non-null case) becomes a Value.
+  Value(std::string value) : value(std::move(value)), is_null(false) {}
+  static Value null() {
+    Value value("");
+    value.is_null = true;
+    return value;
+  }
+};
+
+// Encode an argument of a call, which is a slot. A slot carries its null in is_null beside
+// the encoded bytes, so a null is sent as no value at all.
+template <typename T>
+inline Value encode_arg(const std::optional<T>& value) {
+  if (!value) return Value::null();
+  return Value(encode(*value));
 }
 
-template <typename T0, typename T1, typename T2, typename T3, typename T4>
-inline std::string encode(const std::tuple<T0, T1, T2, T3, T4>& tuple) {
-  krpc::schema::Tuple tupleMessage;
-  tupleMessage.add_items(encode(std::get<0>(tuple)));
-  tupleMessage.add_items(encode(std::get<1>(tuple)));
-  tupleMessage.add_items(encode(std::get<2>(tuple)));
-  tupleMessage.add_items(encode(std::get<3>(tuple)));
-  tupleMessage.add_items(encode(std::get<4>(tuple)));
-  return encode(tupleMessage);
+template <typename T>
+inline Value encode_arg(const T& value) {
+  return Value(encode(value));
 }
-// [[[end]]]
 
 }  // namespace encoder
 }  // namespace krpc

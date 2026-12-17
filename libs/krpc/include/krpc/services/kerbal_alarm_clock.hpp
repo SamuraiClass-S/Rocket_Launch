@@ -1,7 +1,11 @@
 #pragma once
 
+#include <cstddef>
+#include <functional>
+#include <limits>
 #include <map>
 #include <set>
+#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -10,16 +14,29 @@
 #include <krpc/encoder.hpp>
 #include <krpc/error.hpp>
 #include <krpc/event.hpp>
-#include <krpc/object.hpp>
-#include <krpc/service.hpp>
+#include <krpc/hash.hpp>
+#include <krpc/remote_object.hpp>
+#include <krpc/remote_service.hpp>
 #include <krpc/stream.hpp>
+
+#include <krpc/services/space_center.hpp>
+
+// Generated code uses the deprecated declarations it makes, such as a stream of a deprecated
+// structure. A use in a program still warns.
+#if defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+#elif defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4996)
+#endif
 
 namespace krpc {
 namespace services {
 
-class KerbalAlarmClock : public Service {
+class KerbalAlarmClock : public ::krpc::RemoteService {
  public:
-  explicit KerbalAlarmClock(Client* client);
+  explicit KerbalAlarmClock(const ::krpc::Connection& connection);
 
   // Class forward declarations
   class Alarm;
@@ -80,7 +97,7 @@ class KerbalAlarmClock : public Service {
      */
     maneuver = 1,
     /**
-     * See KerbalAlarmClock::AlarmType::maneuver.
+     * See krpc::services::KerbalAlarmClock::AlarmType::maneuver.
      */
     maneuver_auto = 2,
     /**
@@ -109,7 +126,7 @@ class KerbalAlarmClock : public Service {
      */
     contract = 8,
     /**
-     * See KerbalAlarmClock::AlarmType::contract.
+     * See krpc::services::KerbalAlarmClock::AlarmType::contract.
      */
     contract_auto = 9,
     /**
@@ -135,7 +152,7 @@ class KerbalAlarmClock : public Service {
      */
     soi_change = 14,
     /**
-     * See KerbalAlarmClock::AlarmType::soi_change.
+     * See krpc::services::KerbalAlarmClock::AlarmType::soi_change.
      */
     soi_change_auto = 15,
     /**
@@ -145,7 +162,7 @@ class KerbalAlarmClock : public Service {
      */
     transfer = 16,
     /**
-     * See KerbalAlarmClock::AlarmType::transfer.
+     * See krpc::services::KerbalAlarmClock::AlarmType::transfer.
      */
     transfer_modelled = 17,
     /**
@@ -155,12 +172,12 @@ class KerbalAlarmClock : public Service {
   };
 
   /**
-   * Get the alarm with the given name, or null
+   * Get the alarm with the given name, or `null`
    * if no alarms have that name. If more than one alarm has the name,
    * only returns one of them.
    * @param name Name of the alarm to search for.
    */
-  KerbalAlarmClock::Alarm alarm_with_name(std::string name);
+  std::optional<KerbalAlarmClock::Alarm> alarm_with_name(std::string name);
 
   /**
    * Get a list of alarms of the specified type.
@@ -186,7 +203,7 @@ class KerbalAlarmClock : public Service {
    */
   bool available();
 
-  ::krpc::Stream<KerbalAlarmClock::Alarm> alarm_with_name_stream(std::string name);
+  ::krpc::Stream<std::optional<KerbalAlarmClock::Alarm>> alarm_with_name_stream(std::string name);
 
   ::krpc::Stream<std::vector<KerbalAlarmClock::Alarm>> alarms_with_type_stream(KerbalAlarmClock::AlarmType type);
 
@@ -206,28 +223,47 @@ class KerbalAlarmClock : public Service {
 
   ::krpc::schema::ProcedureCall available_call();
 
+  static ::krpc::schema::ProcedureCall alarm_with_name_call_template();
+
+  static ::krpc::schema::ProcedureCall alarms_with_type_call_template();
+
+  static ::krpc::schema::ProcedureCall create_alarm_call_template();
+
+  static ::krpc::schema::ProcedureCall alarms_call_template();
+
+  static ::krpc::schema::ProcedureCall available_call_template();
+
   /**
    * Represents an alarm. Obtained by calling
-   * KerbalAlarmClock::alarms,
-   * KerbalAlarmClock::alarm_with_name or
-   * KerbalAlarmClock::alarms_with_type.
+   * krpc::services::KerbalAlarmClock::alarms(),
+   * krpc::services::KerbalAlarmClock::alarm_with_name() or
+   * krpc::services::KerbalAlarmClock::alarms_with_type().
    */
-  class Alarm : public krpc::Object<Alarm> {
+  class Alarm : public ::krpc::RemoteObject<Alarm> {
    public:
-    explicit Alarm(Client* client = nullptr, uint64_t id = 0);
+    Alarm();
+    Alarm(const ::krpc::Connection& connection, uint64_t id);
 
     /**
      * Removes the alarm. Any further use of this object throws an exception.
+     *
+     * Any further use of this object throws an exception.
      */
     void remove();
 
     /**
      * The action that the alarm triggers.
+     *
+     * An alarm that plays a sound has the action krpc::services::KerbalAlarmClock::AlarmAction::custom.
+     * See krpc::services::KerbalAlarmClock::Alarm::play_sound().
      */
     KerbalAlarmClock::AlarmAction action();
 
     /**
      * The action that the alarm triggers.
+     *
+     * An alarm that plays a sound has the action krpc::services::KerbalAlarmClock::AlarmAction::custom.
+     * See krpc::services::KerbalAlarmClock::Alarm::play_sound().
      */
     void set_action(KerbalAlarmClock::AlarmAction value);
 
@@ -278,11 +314,17 @@ class KerbalAlarmClock : public Service {
 
     /**
      * Whether the alarm plays a sound when it fires.
+     *
+     * An alarm that plays a sound has the action krpc::services::KerbalAlarmClock::AlarmAction::custom.
+     * Setting krpc::services::KerbalAlarmClock::Alarm::action() to any other value turns the sound off.
      */
     bool play_sound();
 
     /**
      * Whether the alarm plays a sound when it fires.
+     *
+     * An alarm that plays a sound has the action krpc::services::KerbalAlarmClock::AlarmAction::custom.
+     * Setting krpc::services::KerbalAlarmClock::Alarm::action() to any other value turns the sound off.
      */
     void set_play_sound(bool value);
 
@@ -294,40 +336,40 @@ class KerbalAlarmClock : public Service {
     /**
      * Whether the alarm will be repeated after it has fired.
      * Only has an effect for alarm types that support repeating
-     * (see KerbalAlarmClock::Alarm::supports_repeat).
+     * (see krpc::services::KerbalAlarmClock::Alarm::supports_repeat()).
      */
     bool repeat();
 
     /**
      * Whether the alarm will be repeated after it has fired.
      * Only has an effect for alarm types that support repeating
-     * (see KerbalAlarmClock::Alarm::supports_repeat).
+     * (see krpc::services::KerbalAlarmClock::Alarm::supports_repeat()).
      */
     void set_repeat(bool value);
 
     /**
      * The time delay to automatically create an alarm after it has fired.
      * Only has an effect for alarm types that support a repeat period
-     * (see KerbalAlarmClock::Alarm::supports_repeat_period).
+     * (see krpc::services::KerbalAlarmClock::Alarm::supports_repeat_period()).
      */
     double repeat_period();
 
     /**
      * The time delay to automatically create an alarm after it has fired.
      * Only has an effect for alarm types that support a repeat period
-     * (see KerbalAlarmClock::Alarm::supports_repeat_period).
+     * (see krpc::services::KerbalAlarmClock::Alarm::supports_repeat_period()).
      */
     void set_repeat_period(double value);
 
     /**
      * Whether this alarm's type supports repeating
-     * (see KerbalAlarmClock::Alarm::repeat).
+     * (see krpc::services::KerbalAlarmClock::Alarm::repeat()).
      */
     bool supports_repeat();
 
     /**
      * Whether this alarm's type supports a repeat period
-     * (see KerbalAlarmClock::Alarm::repeat_period).
+     * (see krpc::services::KerbalAlarmClock::Alarm::repeat_period()).
      */
     bool supports_repeat_period();
 
@@ -382,6 +424,8 @@ class KerbalAlarmClock : public Service {
      * The celestial body the vessel is arriving at.
      */
     void set_xfer_target_body(SpaceCenter::CelestialBody value);
+
+    ::krpc::Stream<void> remove_stream();
 
     ::krpc::Stream<KerbalAlarmClock::AlarmAction> action_stream();
 
@@ -480,6 +524,68 @@ class KerbalAlarmClock : public Service {
     ::krpc::schema::ProcedureCall xfer_target_body_call();
 
     ::krpc::schema::ProcedureCall set_xfer_target_body_call(SpaceCenter::CelestialBody value);
+
+    static ::krpc::schema::ProcedureCall remove_call_template();
+
+    static ::krpc::schema::ProcedureCall action_call_template();
+
+    static ::krpc::schema::ProcedureCall set_action_call_template();
+
+    static ::krpc::schema::ProcedureCall enabled_call_template();
+
+    static ::krpc::schema::ProcedureCall set_enabled_call_template();
+
+    static ::krpc::schema::ProcedureCall id_call_template();
+
+    static ::krpc::schema::ProcedureCall margin_call_template();
+
+    static ::krpc::schema::ProcedureCall set_margin_call_template();
+
+    static ::krpc::schema::ProcedureCall name_call_template();
+
+    static ::krpc::schema::ProcedureCall set_name_call_template();
+
+    static ::krpc::schema::ProcedureCall notes_call_template();
+
+    static ::krpc::schema::ProcedureCall set_notes_call_template();
+
+    static ::krpc::schema::ProcedureCall play_sound_call_template();
+
+    static ::krpc::schema::ProcedureCall set_play_sound_call_template();
+
+    static ::krpc::schema::ProcedureCall remaining_call_template();
+
+    static ::krpc::schema::ProcedureCall repeat_call_template();
+
+    static ::krpc::schema::ProcedureCall set_repeat_call_template();
+
+    static ::krpc::schema::ProcedureCall repeat_period_call_template();
+
+    static ::krpc::schema::ProcedureCall set_repeat_period_call_template();
+
+    static ::krpc::schema::ProcedureCall supports_repeat_call_template();
+
+    static ::krpc::schema::ProcedureCall supports_repeat_period_call_template();
+
+    static ::krpc::schema::ProcedureCall time_call_template();
+
+    static ::krpc::schema::ProcedureCall set_time_call_template();
+
+    static ::krpc::schema::ProcedureCall triggered_call_template();
+
+    static ::krpc::schema::ProcedureCall type_call_template();
+
+    static ::krpc::schema::ProcedureCall vessel_call_template();
+
+    static ::krpc::schema::ProcedureCall set_vessel_call_template();
+
+    static ::krpc::schema::ProcedureCall xfer_origin_body_call_template();
+
+    static ::krpc::schema::ProcedureCall set_xfer_origin_body_call_template();
+
+    static ::krpc::schema::ProcedureCall xfer_target_body_call_template();
+
+    static ::krpc::schema::ProcedureCall set_xfer_target_body_call_template();
   };
 };
 
@@ -499,685 +605,943 @@ namespace encoder {
 
 namespace decoder {
 
-  inline void decode(services::KerbalAlarmClock::AlarmAction& value, const std::string& data, Client* client) {
+  inline void decode(services::KerbalAlarmClock::AlarmAction& value, const std::string& data, ::krpc::Connection* connection) {
     int32_t x;
-    decode(x, data, client);
+    decode(x, data, connection);
     value = static_cast<services::KerbalAlarmClock::AlarmAction>(x);
   }
 
-  inline void decode(services::KerbalAlarmClock::AlarmType& value, const std::string& data, Client* client) {
+  inline void decode(services::KerbalAlarmClock::AlarmType& value, const std::string& data, ::krpc::Connection* connection) {
     int32_t x;
-    decode(x, data, client);
+    decode(x, data, connection);
     value = static_cast<services::KerbalAlarmClock::AlarmType>(x);
   }
 
 }  // namespace decoder
+// A collection encoder or decoder calls encode and decode on the type it contains
+// without qualifying them. The ones above are declared after those templates, so
+// argument dependent lookup is what reaches them. It searches the namespace that
+// encloses the type, which is this one. These name the same functions here, as a
+// second function with the same signature is ambiguous to a compiler that finds both.
+namespace services {
+  using krpc::encoder::encode;
+  using krpc::decoder::decode;
+}  // namespace services
 
 namespace services {
 
-inline KerbalAlarmClock::KerbalAlarmClock(Client* client):
-  Service(client) {
+inline KerbalAlarmClock::KerbalAlarmClock(const ::krpc::Connection& connection):
+  RemoteService(connection) {
 }
 
-inline KerbalAlarmClock::Alarm KerbalAlarmClock::alarm_with_name(std::string name) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(name));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "AlarmWithName", _args);
-  KerbalAlarmClock::Alarm _result;
-  decoder::decode(_result, _data, this->_client);
+inline std::optional<KerbalAlarmClock::Alarm> KerbalAlarmClock::alarm_with_name(std::string name) {
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(name));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "AlarmWithName", _args, ::krpc::Connection::Returns::value);
+  std::optional<KerbalAlarmClock::Alarm> _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline std::vector<KerbalAlarmClock::Alarm> KerbalAlarmClock::alarms_with_type(KerbalAlarmClock::AlarmType type) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(type));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "AlarmsWithType", _args);
-  std::vector<KerbalAlarmClock::Alarm> _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(type));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "AlarmsWithType", _args, ::krpc::Connection::Returns::value);
+  std::vector<KerbalAlarmClock::Alarm> _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline KerbalAlarmClock::Alarm KerbalAlarmClock::create_alarm(KerbalAlarmClock::AlarmType type, std::string name, double ut) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(type));
-  _args.push_back(encoder::encode(name));
-  _args.push_back(encoder::encode(ut));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "CreateAlarm", _args);
-  KerbalAlarmClock::Alarm _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(3);
+  _args.push_back(encoder::encode_arg(type));
+  _args.push_back(encoder::encode_arg(name));
+  _args.push_back(encoder::encode_arg(ut));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "CreateAlarm", _args, ::krpc::Connection::Returns::value);
+  KerbalAlarmClock::Alarm _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline std::vector<KerbalAlarmClock::Alarm> KerbalAlarmClock::alarms() {
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "get_Alarms");
-  std::vector<KerbalAlarmClock::Alarm> _result;
-  decoder::decode(_result, _data, this->_client);
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "get_Alarms", {}, ::krpc::Connection::Returns::value);
+  std::vector<KerbalAlarmClock::Alarm> _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline bool KerbalAlarmClock::available() {
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "get_Available");
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "get_Available", {}, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
-inline ::krpc::Stream<KerbalAlarmClock::Alarm> KerbalAlarmClock::alarm_with_name_stream(std::string name) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(name));
-  return ::krpc::Stream<KerbalAlarmClock::Alarm>(this->_client, this->_client->build_call("KerbalAlarmClock", "AlarmWithName", _args));
+inline ::krpc::Stream<std::optional<KerbalAlarmClock::Alarm>> KerbalAlarmClock::alarm_with_name_stream(std::string name) {
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(name));
+  return ::krpc::Stream<std::optional<KerbalAlarmClock::Alarm>>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "AlarmWithName", _args));
 }
 
 inline ::krpc::Stream<std::vector<KerbalAlarmClock::Alarm>> KerbalAlarmClock::alarms_with_type_stream(KerbalAlarmClock::AlarmType type) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(type));
-  return ::krpc::Stream<std::vector<KerbalAlarmClock::Alarm>>(this->_client, this->_client->build_call("KerbalAlarmClock", "AlarmsWithType", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(type));
+  return ::krpc::Stream<std::vector<KerbalAlarmClock::Alarm>>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "AlarmsWithType", _args));
 }
 
 inline ::krpc::Stream<KerbalAlarmClock::Alarm> KerbalAlarmClock::create_alarm_stream(KerbalAlarmClock::AlarmType type, std::string name, double ut) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(type));
-  _args.push_back(encoder::encode(name));
-  _args.push_back(encoder::encode(ut));
-  return ::krpc::Stream<KerbalAlarmClock::Alarm>(this->_client, this->_client->build_call("KerbalAlarmClock", "CreateAlarm", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(3);
+  _args.push_back(encoder::encode_arg(type));
+  _args.push_back(encoder::encode_arg(name));
+  _args.push_back(encoder::encode_arg(ut));
+  return ::krpc::Stream<KerbalAlarmClock::Alarm>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "CreateAlarm", _args));
 }
 
 inline ::krpc::Stream<std::vector<KerbalAlarmClock::Alarm>> KerbalAlarmClock::alarms_stream() {
-  return ::krpc::Stream<std::vector<KerbalAlarmClock::Alarm>>(this->_client, this->_client->build_call("KerbalAlarmClock", "get_Alarms"));
+  return ::krpc::Stream<std::vector<KerbalAlarmClock::Alarm>>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "get_Alarms"));
 }
 
 inline ::krpc::Stream<bool> KerbalAlarmClock::available_stream() {
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("KerbalAlarmClock", "get_Available"));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "get_Available"));
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::alarm_with_name_call(std::string name) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(name));
-  return this->_client->build_call("KerbalAlarmClock", "AlarmWithName", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(name));
+  return this->_connection.build_call("KerbalAlarmClock", "AlarmWithName", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::alarms_with_type_call(KerbalAlarmClock::AlarmType type) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(type));
-  return this->_client->build_call("KerbalAlarmClock", "AlarmsWithType", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(type));
+  return this->_connection.build_call("KerbalAlarmClock", "AlarmsWithType", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::create_alarm_call(KerbalAlarmClock::AlarmType type, std::string name, double ut) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(type));
-  _args.push_back(encoder::encode(name));
-  _args.push_back(encoder::encode(ut));
-  return this->_client->build_call("KerbalAlarmClock", "CreateAlarm", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(3);
+  _args.push_back(encoder::encode_arg(type));
+  _args.push_back(encoder::encode_arg(name));
+  _args.push_back(encoder::encode_arg(ut));
+  return this->_connection.build_call("KerbalAlarmClock", "CreateAlarm", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::alarms_call() {
-  return this->_client->build_call("KerbalAlarmClock", "get_Alarms");
+  return this->_connection.build_call("KerbalAlarmClock", "get_Alarms");
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::available_call() {
-  return this->_client->build_call("KerbalAlarmClock", "get_Available");
+  return this->_connection.build_call("KerbalAlarmClock", "get_Available");
 }
 
-inline KerbalAlarmClock::Alarm::Alarm(Client* client, uint64_t id):
-  Object(client, "KerbalAlarmClock::Alarm", id) {}
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::alarm_with_name_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "AlarmWithName");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::alarms_with_type_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "AlarmsWithType");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::create_alarm_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "CreateAlarm");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::alarms_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "get_Alarms");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::available_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "get_Available");
+}
+
+inline KerbalAlarmClock::Alarm::Alarm():
+  RemoteObject("KerbalAlarmClock::Alarm") {}
+
+inline KerbalAlarmClock::Alarm::Alarm(const ::krpc::Connection& connection, uint64_t id):
+  RemoteObject(connection, "KerbalAlarmClock::Alarm", id) {}
 
 inline void KerbalAlarmClock::Alarm::remove() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_Remove", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_Remove", _args, ::krpc::Connection::Returns::value);
 }
 
 inline KerbalAlarmClock::AlarmAction KerbalAlarmClock::Alarm::action() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Action", _args);
-  KerbalAlarmClock::AlarmAction _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Action", _args, ::krpc::Connection::Returns::value);
+  KerbalAlarmClock::AlarmAction _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_action(KerbalAlarmClock::AlarmAction value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_Action", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_Action", _args, ::krpc::Connection::Returns::value);
 }
 
 inline bool KerbalAlarmClock::Alarm::enabled() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Enabled", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Enabled", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_enabled(bool value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_Enabled", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_Enabled", _args, ::krpc::Connection::Returns::value);
 }
 
 inline std::string KerbalAlarmClock::Alarm::id() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_ID", _args);
-  std::string _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_ID", _args, ::krpc::Connection::Returns::value);
+  std::string _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline double KerbalAlarmClock::Alarm::margin() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Margin", _args);
-  double _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Margin", _args, ::krpc::Connection::Returns::value);
+  double _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_margin(double value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_Margin", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_Margin", _args, ::krpc::Connection::Returns::value);
 }
 
 inline std::string KerbalAlarmClock::Alarm::name() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Name", _args);
-  std::string _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Name", _args, ::krpc::Connection::Returns::value);
+  std::string _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_name(std::string value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_Name", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_Name", _args, ::krpc::Connection::Returns::value);
 }
 
 inline std::string KerbalAlarmClock::Alarm::notes() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Notes", _args);
-  std::string _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Notes", _args, ::krpc::Connection::Returns::value);
+  std::string _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_notes(std::string value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_Notes", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_Notes", _args, ::krpc::Connection::Returns::value);
 }
 
 inline bool KerbalAlarmClock::Alarm::play_sound() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_PlaySound", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_PlaySound", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_play_sound(bool value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_PlaySound", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_PlaySound", _args, ::krpc::Connection::Returns::value);
 }
 
 inline double KerbalAlarmClock::Alarm::remaining() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Remaining", _args);
-  double _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Remaining", _args, ::krpc::Connection::Returns::value);
+  double _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline bool KerbalAlarmClock::Alarm::repeat() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Repeat", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Repeat", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_repeat(bool value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_Repeat", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_Repeat", _args, ::krpc::Connection::Returns::value);
 }
 
 inline double KerbalAlarmClock::Alarm::repeat_period() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_RepeatPeriod", _args);
-  double _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_RepeatPeriod", _args, ::krpc::Connection::Returns::value);
+  double _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_repeat_period(double value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_RepeatPeriod", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_RepeatPeriod", _args, ::krpc::Connection::Returns::value);
 }
 
 inline bool KerbalAlarmClock::Alarm::supports_repeat() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_SupportsRepeat", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_SupportsRepeat", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline bool KerbalAlarmClock::Alarm::supports_repeat_period() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_SupportsRepeatPeriod", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_SupportsRepeatPeriod", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline double KerbalAlarmClock::Alarm::time() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Time", _args);
-  double _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Time", _args, ::krpc::Connection::Returns::value);
+  double _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_time(double value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_Time", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_Time", _args, ::krpc::Connection::Returns::value);
 }
 
 inline bool KerbalAlarmClock::Alarm::triggered() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Triggered", _args);
-  bool _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Triggered", _args, ::krpc::Connection::Returns::value);
+  bool _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline KerbalAlarmClock::AlarmType KerbalAlarmClock::Alarm::type() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Type", _args);
-  KerbalAlarmClock::AlarmType _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Type", _args, ::krpc::Connection::Returns::value);
+  KerbalAlarmClock::AlarmType _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline SpaceCenter::Vessel KerbalAlarmClock::Alarm::vessel() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_Vessel", _args);
-  SpaceCenter::Vessel _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_Vessel", _args, ::krpc::Connection::Returns::value);
+  SpaceCenter::Vessel _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_vessel(SpaceCenter::Vessel value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_Vessel", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_Vessel", _args, ::krpc::Connection::Returns::value);
 }
 
 inline SpaceCenter::CelestialBody KerbalAlarmClock::Alarm::xfer_origin_body() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_XferOriginBody", _args);
-  SpaceCenter::CelestialBody _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_XferOriginBody", _args, ::krpc::Connection::Returns::value);
+  SpaceCenter::CelestialBody _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_xfer_origin_body(SpaceCenter::CelestialBody value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_XferOriginBody", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_XferOriginBody", _args, ::krpc::Connection::Returns::value);
 }
 
 inline SpaceCenter::CelestialBody KerbalAlarmClock::Alarm::xfer_target_body() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  std::string _data = this->_client->invoke("KerbalAlarmClock", "Alarm_get_XferTargetBody", _args);
-  SpaceCenter::CelestialBody _result;
-  decoder::decode(_result, _data, this->_client);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  auto _data = this->_connection.invoke("KerbalAlarmClock", "Alarm_get_XferTargetBody", _args, ::krpc::Connection::Returns::value);
+  SpaceCenter::CelestialBody _result{};
+  decoder::decode_result(_result, _data, &this->_connection);
   return _result;
 }
 
 inline void KerbalAlarmClock::Alarm::set_xfer_target_body(SpaceCenter::CelestialBody value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  this->_client->invoke("KerbalAlarmClock", "Alarm_set_XferTargetBody", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  this->_connection.invoke("KerbalAlarmClock", "Alarm_set_XferTargetBody", _args, ::krpc::Connection::Returns::value);
+}
+
+inline ::krpc::Stream<void> KerbalAlarmClock::Alarm::remove_stream() {
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<void>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_Remove", _args));
 }
 
 inline ::krpc::Stream<KerbalAlarmClock::AlarmAction> KerbalAlarmClock::Alarm::action_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<KerbalAlarmClock::AlarmAction>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Action", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<KerbalAlarmClock::AlarmAction>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Action", _args));
 }
 
 inline ::krpc::Stream<bool> KerbalAlarmClock::Alarm::enabled_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Enabled", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Enabled", _args));
 }
 
 inline ::krpc::Stream<std::string> KerbalAlarmClock::Alarm::id_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<std::string>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_ID", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<std::string>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_ID", _args));
 }
 
 inline ::krpc::Stream<double> KerbalAlarmClock::Alarm::margin_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<double>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Margin", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<double>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Margin", _args));
 }
 
 inline ::krpc::Stream<std::string> KerbalAlarmClock::Alarm::name_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<std::string>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Name", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<std::string>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Name", _args));
 }
 
 inline ::krpc::Stream<std::string> KerbalAlarmClock::Alarm::notes_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<std::string>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Notes", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<std::string>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Notes", _args));
 }
 
 inline ::krpc::Stream<bool> KerbalAlarmClock::Alarm::play_sound_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_PlaySound", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_PlaySound", _args));
 }
 
 inline ::krpc::Stream<double> KerbalAlarmClock::Alarm::remaining_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<double>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Remaining", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<double>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Remaining", _args));
 }
 
 inline ::krpc::Stream<bool> KerbalAlarmClock::Alarm::repeat_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Repeat", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Repeat", _args));
 }
 
 inline ::krpc::Stream<double> KerbalAlarmClock::Alarm::repeat_period_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<double>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_RepeatPeriod", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<double>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_RepeatPeriod", _args));
 }
 
 inline ::krpc::Stream<bool> KerbalAlarmClock::Alarm::supports_repeat_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeat", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeat", _args));
 }
 
 inline ::krpc::Stream<bool> KerbalAlarmClock::Alarm::supports_repeat_period_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeatPeriod", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeatPeriod", _args));
 }
 
 inline ::krpc::Stream<double> KerbalAlarmClock::Alarm::time_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<double>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Time", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<double>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Time", _args));
 }
 
 inline ::krpc::Stream<bool> KerbalAlarmClock::Alarm::triggered_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<bool>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Triggered", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<bool>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Triggered", _args));
 }
 
 inline ::krpc::Stream<KerbalAlarmClock::AlarmType> KerbalAlarmClock::Alarm::type_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<KerbalAlarmClock::AlarmType>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Type", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<KerbalAlarmClock::AlarmType>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Type", _args));
 }
 
 inline ::krpc::Stream<SpaceCenter::Vessel> KerbalAlarmClock::Alarm::vessel_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<SpaceCenter::Vessel>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_Vessel", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<SpaceCenter::Vessel>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Vessel", _args));
 }
 
 inline ::krpc::Stream<SpaceCenter::CelestialBody> KerbalAlarmClock::Alarm::xfer_origin_body_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<SpaceCenter::CelestialBody>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_XferOriginBody", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<SpaceCenter::CelestialBody>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_XferOriginBody", _args));
 }
 
 inline ::krpc::Stream<SpaceCenter::CelestialBody> KerbalAlarmClock::Alarm::xfer_target_body_stream() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return ::krpc::Stream<SpaceCenter::CelestialBody>(this->_client, this->_client->build_call("KerbalAlarmClock", "Alarm_get_XferTargetBody", _args));
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return ::krpc::Stream<SpaceCenter::CelestialBody>(this->_connection, this->_connection.build_call("KerbalAlarmClock", "Alarm_get_XferTargetBody", _args));
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::remove_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_Remove", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_Remove", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::action_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Action", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Action", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_action_call(KerbalAlarmClock::AlarmAction value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_Action", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_Action", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::enabled_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Enabled", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Enabled", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_enabled_call(bool value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_Enabled", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_Enabled", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::id_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_ID", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_ID", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::margin_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Margin", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Margin", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_margin_call(double value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_Margin", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_Margin", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::name_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Name", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Name", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_name_call(std::string value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_Name", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_Name", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::notes_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Notes", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Notes", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_notes_call(std::string value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_Notes", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_Notes", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::play_sound_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_PlaySound", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_PlaySound", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_play_sound_call(bool value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_PlaySound", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_PlaySound", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::remaining_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Remaining", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Remaining", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::repeat_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Repeat", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Repeat", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_repeat_call(bool value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_Repeat", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_Repeat", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::repeat_period_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_RepeatPeriod", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_RepeatPeriod", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_repeat_period_call(double value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_RepeatPeriod", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_RepeatPeriod", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::supports_repeat_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeat", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeat", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::supports_repeat_period_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeatPeriod", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeatPeriod", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::time_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Time", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Time", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_time_call(double value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_Time", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_Time", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::triggered_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Triggered", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Triggered", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::type_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Type", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Type", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::vessel_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_Vessel", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_Vessel", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_vessel_call(SpaceCenter::Vessel value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_Vessel", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_Vessel", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::xfer_origin_body_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_XferOriginBody", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_XferOriginBody", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_xfer_origin_body_call(SpaceCenter::CelestialBody value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_XferOriginBody", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_XferOriginBody", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::xfer_target_body_call() {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_get_XferTargetBody", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(1);
+  _args.push_back(encoder::encode_arg(*this));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_get_XferTargetBody", _args);
 }
 
 inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_xfer_target_body_call(SpaceCenter::CelestialBody value) {
-  std::vector<std::string> _args;
-  _args.push_back(encoder::encode(*this));
-  _args.push_back(encoder::encode(value));
-  return this->_client->build_call("KerbalAlarmClock", "Alarm_set_XferTargetBody", _args);
+  std::vector<krpc::encoder::Value> _args;
+  _args.reserve(2);
+  _args.push_back(encoder::encode_arg(*this));
+  _args.push_back(encoder::encode_arg(value));
+  return this->_connection.build_call("KerbalAlarmClock", "Alarm_set_XferTargetBody", _args);
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::remove_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_Remove");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::action_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Action");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_action_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_Action");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::enabled_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Enabled");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_enabled_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_Enabled");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::id_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_ID");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::margin_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Margin");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_margin_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_Margin");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::name_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Name");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_name_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_Name");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::notes_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Notes");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_notes_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_Notes");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::play_sound_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_PlaySound");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_play_sound_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_PlaySound");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::remaining_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Remaining");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::repeat_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Repeat");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_repeat_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_Repeat");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::repeat_period_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_RepeatPeriod");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_repeat_period_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_RepeatPeriod");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::supports_repeat_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeat");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::supports_repeat_period_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_SupportsRepeatPeriod");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::time_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Time");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_time_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_Time");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::triggered_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Triggered");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::type_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Type");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::vessel_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_Vessel");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_vessel_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_Vessel");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::xfer_origin_body_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_XferOriginBody");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_xfer_origin_body_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_XferOriginBody");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::xfer_target_body_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_get_XferTargetBody");
+}
+
+inline ::krpc::schema::ProcedureCall KerbalAlarmClock::Alarm::set_xfer_target_body_call_template() {
+  return ::krpc::Connection::build_call("KerbalAlarmClock", "Alarm_set_XferTargetBody");
 }
 }  // namespace services
 
 }  // namespace krpc
+
+#if defined(__GNUC__)
+#pragma GCC diagnostic pop
+#elif defined(_MSC_VER)
+#pragma warning(pop)
+#endif

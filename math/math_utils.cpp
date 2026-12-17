@@ -62,5 +62,5 @@ vector3 vector_normalize(vector3 vector)
 
 void print_vector(vector3 vector)
 {
-    std::cout << "vector: " << vector.x << "," << vector.y << "," << vector.z << std::endl;
+    std::cout << "Direction: " << vector.x << " , " << vector.y << " , " << vector.z << std::endl;
 }
