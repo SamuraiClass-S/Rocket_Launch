@@ -11,7 +11,8 @@
 #include <optional>
 #include <tuple>
 #include "math/math_utils.hpp"
-#include "math/vector3.hpp"
+#include "fsm/FlightPhase.hpp"
+#include "control/pid_controller.hpp"
 
 ///-----TYPE ALIASES-----///
 using Client = krpc::Connection;
@@ -24,10 +25,10 @@ using CelestialBody = SpaceCenter::CelestialBody;
 using ReferenceFrame = SpaceCenter::ReferenceFrame;
 using VelocityTuple = std::tuple<double, double, double>;
 using SpaceControl = SpaceCenter::Control;
+using SpaceFlight = SpaceCenter::Flight;
 
 int main()
 {
-
     ///-----CONNECTION-----///
 
     Client conn = krpc::connect("Launch", "127.0.0.1", 50000);
@@ -64,27 +65,18 @@ int main()
 
         bool is_sas = rocket_control.sas();
 
-        float pre_throttle = rocket_control.throttle();
-        int32_t pre_curr_stage = rocket_control.current_stage();
+        ///----- Orientation -----///
+
+        SpaceFlight rocket_flight = rocket.flight();
 
         /*VectorVessel activate_next_stage = rocket_control.activate_next_stage();*/
 
         ///----- TELEMETRY ACQUISITION -----///
-        std::cout << "========== PRELAUNCH CHECK ==========" << std::endl;
-        std::cout << "Rocket_name: " << rocket_name << std::endl;
+        std::cout << rocket_name << std::endl;
         std::cout << "SAS: " << is_sas << std::endl;
-        std::cout << "Throttle: " << pre_throttle * 100 << "%" << std::endl;
-        std::cout << "Curr_stage: " << pre_curr_stage << std::endl;
-
-        std::cout << std::endl;
-        std::cout << "============ CELESTIAL BODY ============ " << std::endl;
-        std::cout << "Body_name: " << body_name << std::endl;
-        std::cout << "Body_mass: " << body_mass << std::endl;
-
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
         std::cout << "========== COUNTDOWN ==========" << std::endl;
-        for (int i = 4; i <= 1; i--)
+        for (int i = 4; i >= 1; i--)
         {
             std::cout << i << "..." << std::endl;
             std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -93,8 +85,25 @@ int main()
         rocket_control.set_throttle(1);
         rocket_control.activate_next_stage();
 
+        FlightPhase current_phase = FlightPhase::VerticalAscent;
+
+        ///----- LIGHT CONFIGURATION -----///
+        constexpr double turn_start_altitude = 1000; // meters
+        constexpr double turn_end_altitude = 5000;   // meters
+        constexpr double turn_start_pitch = 90;      // degrees
+        constexpr double turn_end_pitch = 45;        // degrees
+        constexpr double turn_start_speed = 150;     // m/s
+        double target_pitch = turn_start_pitch;
+        constexpr double kp = 0.05;
+        constexpr double ki = 0.02; // integral coefficient
+        constexpr double dt = 0.1;  // time between iterations in seconds
+        constexpr double kd = 0.01; // differential coefficient;
+        double previous_error = 0.0;
+
+        double integral = 0.0; // accumulation of errors
+
         ///----- TELEMETRY LOOP -----///
-        for (int i = 0; i < 200; i++)
+        for (int i = 0; i < 400; i++)
         {
 
             float throttle = rocket_control.throttle();
@@ -125,19 +134,88 @@ int main()
 
             double rotating_speed = vector_magnitude(rotating_vector);
             double inertial_speed = vector_magnitude(inertial_vector);
-            print_vector(vector_normalize(inertial_vector));
 
-            std::cout << "\n============ TELEMETRY VESSEL ============ " << std::endl;
+            switch (current_phase)
+            {
+            case FlightPhase::VerticalAscent:
+                if (altitude >= 1000 && rotating_speed >= 150)
+                {
+                    current_phase = FlightPhase::GravityTurn;
+                    rocket_control.set_sas(false);
+                }
+                break;
 
-            std::cout << "Throttle: " << throttle * 100 << "%" << std::endl;
-            std::cout << "Curr_altitude: " << altitude << " m" << std::endl;
-            std::cout << "Curr_stage: " << curr_stage << std::endl;
+            case FlightPhase::GravityTurn:
+                target_pitch = calculate_target_pitch(altitude, turn_start_altitude, turn_end_altitude,
+                                                      turn_start_pitch, turn_end_pitch);
+                break;
+            }
 
-            std::cout << std::endl;
-            std::cout << "--- INERTIAL VELOCITY DIRECTION ---" << std::endl;
-            std::cout << "Rotating speed: " << rotating_speed << " m/s" << std::endl;
-            std::cout << "Not rotating speed: " << inertial_speed << " m/s" << std::endl;
+            double actual_pitch = rocket_flight.pitch();
+            double pitch_error = target_pitch - actual_pitch;
+            double pid_p = calculate_p(pitch_error, kp);
+            double pid_i = calculate_i(pitch_error, ki, dt, integral);
+            double pid_d = calculate_d(pitch_error, kd, dt, previous_error);
+            double pid = calculate_pid(pid_p, pid_i, pid_d);
+            double test_output = 0.0;
 
+            if (current_phase == FlightPhase::GravityTurn)
+            {
+                test_output = calculate_pid(pid_p, 0.0, 0.0);
+                rocket_control.set_pitch(test_output);
+            }
+
+            if (i % 5 == 0)
+            {
+
+                std::cout << "\x1b[2J\x1b[H";
+                if (current_phase == FlightPhase::GravityTurn)
+                {
+                    std::cout << "FlightPhase: GravityTurn" << std::endl;
+                }
+                else
+                {
+                    std::cout << "FlightPhase: VerticalAscent" << std::endl;
+                }
+
+                std::cout << "\n============ TEST TELEMETRY  ============" << std::endl;
+                std::cout << "Testing p: " << test_output << std::endl;
+
+                std::cout << "\n============ FLIGHT TELEMETRY  ============" << std::endl;
+                std::cout << "ALTITUDE: " << rocket_orbit.altitude() / 1000 << " km" << std::endl;
+                std::cout << "SURFACE SPEED: " << rotating_speed << " m/s" << std::endl;
+                std::cout << "APOAPSIS: " << rocket_orbit.apoapsis_altitude() / 1000 << " km" << std::endl;
+                std::cout << "PERIAPSIS: " << rocket_orbit.periapsis_altitude() / 1000 << " km" << std::endl;
+
+                std::cout << "\n============ ALTTITUDE CONTROL  ============" << std::endl;
+                std::cout << "Target pitch: " << target_pitch << std::endl;
+                std::cout << "Actual pitch: " << actual_pitch << std::endl;
+                std::cout << "Pitch error: " << pitch_error << std::endl;
+                std::cout << "Component_P: " << pid_p << std::endl;
+                std::cout << "Component_I: " << pid_i << std::endl;
+                std::cout << "Component_D: " << pid_d << std::endl;
+                std::cout << "part of integral: " << integral << std::endl;
+                std::cout << "PID: " << pid << std::endl;
+
+                std::cout << "Heading: " << rocket_flight.heading() << std::endl;
+
+                std::cout << "\n============ PROPULSION  ============" << std::endl;
+                std::cout << "Curr_stage: " << curr_stage << std::endl;
+                std::cout << "Throttle: " << throttle * 100 << "%";
+                // std::cout << "Liquid fuel: " << liquid_fuel; missed
+
+                std::cout << "\n============ TECHNICAL TELEMETRY  ============" << std::endl;
+
+                std::cout << "\n--- INERTIAL VELOCITY DIRECTION ---" << std::endl;
+                print_vector(vector_normalize(inertial_vector));
+                std::cout << "Rotating speed: " << rotating_speed << " m/s" << std::endl;
+                std::cout << "Not rotating speed: " << inertial_speed << " m/s" << std::endl;
+
+                std::cout << "\n============ MISSION TARGET  ============" << std::endl;
+                std::cout << "Apoapsis: 200km" << std::endl;
+                std::cout << "Periapsis: 200km\n\n\n"
+                          << std::endl;
+            }
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
     }

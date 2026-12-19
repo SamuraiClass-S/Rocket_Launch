@@ -13,6 +13,8 @@ add_subdirectory("libs/krpc")
 add_executable(Rocket_Launch
     Launch_system.cpp
     math/math_utils.cpp
+    control/pid_controller.cpp
+    
 )
 
 

@@ -9,3 +9,5 @@ vector3 vector_subtract(vector3 a, vector3 b);
 void print_vector(vector3 vector);
 double vector_magnitude(vector3 vector);
 vector3 vector_normalize(vector3 vector);
+double calculate_target_pitch(double curr_alt, double start_alt,
+                              double end_alt, double start_pitch, double end_pitch);

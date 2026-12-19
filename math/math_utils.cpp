@@ -60,6 +60,30 @@ vector3 vector_normalize(vector3 vector)
     return vector;
 }
 
+double calculate_target_pitch(double curr_alt, double start_alt,
+                              double end_alt, double start_pitch, double end_pitch) // Line interpolation
+{
+
+    double k = 0;
+
+    if (end_alt <= start_alt)
+    {
+        throw std::domain_error("Invalid altitude range");
+    }
+
+    k = (curr_alt - start_alt) / (end_alt - start_alt);
+    if (k <= 0)
+    {
+        k = 0;
+    }
+    else if (k >= 1)
+    {
+        k = 1;
+    }
+
+    return start_pitch + k * (end_pitch - start_pitch);
+}
+
 void print_vector(vector3 vector)
 {
     std::cout << "Direction: " << vector.x << " , " << vector.y << " , " << vector.z << std::endl;
