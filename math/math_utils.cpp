@@ -88,3 +88,36 @@ void print_vector(vector3 vector)
 {
     std::cout << "Direction: " << vector.x << " , " << vector.y << " , " << vector.z << std::endl;
 }
+
+double calculate_ascent_pitch(double altitude)
+{
+    if (altitude <= 1000)
+    {
+        return 90;
+    }
+    else if (altitude <= 5000)
+    {
+        return calculate_target_pitch(altitude, 1000, 5000, 90, 70);
+    }
+    else if (altitude <= 20000)
+    {
+        return calculate_target_pitch(altitude, 5000, 20000, 70, 45);
+    }
+
+    return 45;
+}
+
+double calculate_angular_error(double target, double actual)
+{
+    double error = target - actual;
+
+    if (error >= 180)
+    {
+        error = error - 360;
+    }
+    else if (error <= -180)
+    {
+        error = error + 360;
+    }
+    return error;
+}

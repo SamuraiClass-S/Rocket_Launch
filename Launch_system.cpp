@@ -88,24 +88,56 @@ int main()
         FlightPhase current_phase = FlightPhase::VerticalAscent;
 
         ///----- FLIGHT CONFIGURATION -----///
+
         constexpr double turn_start_altitude = 1000; // meters
         constexpr double turn_end_altitude = 5000;   // meters
-        constexpr double turn_start_pitch = 90;      // degrees
-        constexpr double turn_end_pitch = 70;        // degrees
-        constexpr double turn_start_speed = 150;     // m/s
+
+        constexpr double turn_start_pitch = 90; // degrees
+        constexpr double turn_end_pitch = 70;   // degrees
+
+        constexpr double turn_start_roll = 90; // degrees
+        constexpr double turn_end_roll = 90;   // degrees
+
+        constexpr double turn_start_heading = 0; // degrees
+        constexpr double turn_end_heading = 0;   // degrees
+
+        constexpr double turn_start_speed = 150; // m/s
+
+        ///----- GUIDANCE CONTROL CONFIGURATION -----///
+
         double target_pitch = turn_start_pitch;
+        double target_roll = turn_start_roll;
+        double target_heading = turn_start_heading;
 
-        ///----- PID CONFIGURATION -----///
+        ///----- PITCH CONTROLLER -----///
 
-        constexpr double kp = 0.05;  // Proportional component coefficients
-        constexpr double ki = 0.001; // integral component coefficients
-        constexpr double kd = 0.01;  // differential component coefficient;
-
-        ///----- PID STATE -----///
+        constexpr double kp_pitch = 0.05;  // Proportional component coefficients
+        constexpr double ki_pitch = 0.001; // integral component coefficients
+        constexpr double kd_pitch = 0.01;  // differential component coefficient;
 
         double integral = 0.0;       // accumulation of errors
         double previous_error = 0.0; // previous error
         bool first_sample = true;    // First PID measurement
+
+        ///----- ROLL CONTROLLER -----///
+
+        constexpr double kp_roll = 0.01;  // Proportional component coefficients
+        constexpr double ki_roll = 0.001; // integral component coefficients
+        constexpr double kd_roll = 0.01;  // differential component coefficient;
+
+        double integral_roll = 0.0;       // accumulation of errors
+        double previous_roll_error = 0.0; // previous error
+        bool first_roll_sample = true;    // First Roll_PID measurement
+
+        ///----- HEADING CONTROLLER -----///
+
+        constexpr double kp_heading = 0.01;  // Proportional component coefficients
+        constexpr double ki_heading = 0.001; // integral component coefficients
+        constexpr double kd_heading = 0.01;  // differential component coefficient;
+
+        double integral_heading = 0.0;       // accumulation of errors
+        double previous_heading_error = 0.0; // previous error
+        bool first_heading_sample = true;    // First Heading_PID measurement
 
         ///----- TIME MEASUREMENT -----///
 
@@ -114,7 +146,7 @@ int main()
         double dt;                              // Time interval (s)
 
         ///----- TELEMETRY LOOP -----///
-        for (int i = 0; i < 400; i++)
+        for (int i = 0; i < 700; i++)
         {
 
             float throttle = rocket_control.throttle();
@@ -160,8 +192,7 @@ int main()
                 break;
 
             case FlightPhase::GravityTurn:
-                target_pitch = calculate_target_pitch(altitude, turn_start_altitude, turn_end_altitude,
-                                                      turn_start_pitch, turn_end_pitch);
+                target_pitch = calculate_ascent_pitch(altitude);
 
                 break;
             }
@@ -169,33 +200,53 @@ int main()
             // Real Time
             current_time = obj_client.ut();
             dt = current_time - previous_time;
-
             if (dt <= 0)
             {
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
                 continue;
             }
-
             previous_time = current_time;
-            // PID Calculating
+
+            // PITCH_PID Calculating
             double actual_pitch = rocket_flight.pitch();
             double pitch_error = target_pitch - actual_pitch;
+
             if (first_sample)
             {
                 previous_error = pitch_error;
                 first_sample = false;
             }
 
-            double pid_p = calculate_p(pitch_error, kp);
-            double pid_i = calculate_i(pitch_error, ki, dt, integral);
-            double pid_d = calculate_d(pitch_error, kd, dt, previous_error);
-            double pid = calculate_pid(pid_p, pid_i, pid_d);
-            double test_output = 0;
+            /// PITCH_PID
 
+            double pitch_p = calculate_p(pitch_error, kp_pitch);
+            double pitch_i = calculate_i(pitch_error, ki_pitch, dt, integral);
+            double pitch_d = calculate_d(pitch_error, kd_pitch, dt, previous_error);
+            double pitch_pid = calculate_pid(pitch_p, pitch_i, pitch_d);
+
+            // ROLL_PID Calculating
+            double actual_roll = rocket_flight.roll();
+            double roll_error = calculate_angular_error(target_roll, actual_roll);
+
+            if (first_roll_sample)
+            {
+                previous_roll_error = roll_error;
+                first_roll_sample = false;
+            }
+
+            /// ROLL_PID
+            double roll_p = calculate_p(roll_error, kp_roll);
+            double roll_i = calculate_i(roll_error, ki_roll, dt, integral_roll);
+            double roll_d = calculate_d(roll_error, kd_roll, dt, previous_roll_error);
+            double roll_pid = calculate_pid(roll_p, 0.0, 0.0);
+
+            double actual_thrust = rocket.thrust();
+
+            // Testing PID
             if (current_phase == FlightPhase::GravityTurn)
             {
-                test_output = pid;
-                rocket_control.set_pitch(test_output);
+                rocket_control.set_pitch(pitch_pid);
+                rocket_control.set_roll(roll_pid);
             }
 
             if (i % 5 == 0)
@@ -212,10 +263,24 @@ int main()
                 }
 
                 std::cout << "\n============ TEST TELEMETRY  ============" << std::endl;
-                std::cout << "PID: " << pid << std::endl;
-                std::cout << "Testing p: " << test_output << std::endl;
+                std::cout << "Pitch PID: " << pitch_pid << std::endl;
                 std::cout << "Real time: " << current_time << std::endl;
                 std::cout << "Diffirence: " << dt << std::endl;
+
+                std::cout << "Target pitch: " << target_pitch << std::endl;
+                std::cout << "Actual pitch: " << actual_pitch << std::endl;
+                std::cout << "Pitch error: " << pitch_error << std::endl;
+
+                std::cout << "Roll PID: " << roll_pid << std::endl;
+                std::cout << "Target roll: " << target_roll << std::endl;
+                std::cout << "Actual roll: " << actual_roll << std::endl;
+                std::cout << "Roll error: " << roll_error << std::endl;
+
+                /*std::cout << "Target heading: " << target_heading << std::endl;
+                std::cout << "Actual heading: " << actual_heading << std::endl;
+                std::cout << "Heading error: " << heading_error << std::endl;*/
+
+                std::cout << "Actual thrust: " << actual_thrust << " N" << std::endl;
 
                 std::cout << "\n============ FLIGHT TELEMETRY  ============" << std::endl;
                 std::cout << "ALTITUDE: " << rocket_orbit.altitude() / 1000 << " km" << std::endl;
@@ -227,11 +292,11 @@ int main()
                 std::cout << "Target pitch: " << target_pitch << std::endl;
                 std::cout << "Actual pitch: " << actual_pitch << std::endl;
                 std::cout << "Pitch error: " << pitch_error << std::endl;
-                std::cout << "Component_P: " << pid_p << std::endl;
-                std::cout << "Component_I: " << pid_i << std::endl;
-                std::cout << "Component_D: " << pid_d << std::endl;
+                std::cout << "Component_P: " << pitch_p << std::endl;
+                std::cout << "Component_I: " << pitch_i << std::endl;
+                std::cout << "Component_D: " << pitch_d << std::endl;
                 std::cout << "part of integral: " << integral << std::endl;
-                std::cout << "PID: " << pid << std::endl;
+                std::cout << "PID: " << pitch_pid << std::endl;
 
                 std::cout << "Heading: " << rocket_flight.heading() << std::endl;
 
@@ -255,6 +320,7 @@ int main()
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
         rocket_control.set_pitch(0.0);
+        rocket_control.set_roll(0.0);
         rocket_control.set_throttle(0.0);
         rocket_control.set_sas(true);
     }
