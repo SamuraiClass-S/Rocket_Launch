@@ -11,6 +11,16 @@ double calculate_i(double error, double ki,
 {
 
     integral += error * dt;
+
+    if (integral > 25)
+    {
+        integral = 25;
+    }
+    else if (integral < -25)
+    {
+        integral = -25;
+    }
+
     return ki * integral;
 }
 

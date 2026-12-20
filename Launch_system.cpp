@@ -76,7 +76,7 @@ int main()
         std::cout << "SAS: " << is_sas << std::endl;
 
         std::cout << "========== COUNTDOWN ==========" << std::endl;
-        for (int i = 4; i >= 1; i--)
+        for (int i = 3; i >= 1; i--)
         {
             std::cout << i << "..." << std::endl;
             std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -87,20 +87,31 @@ int main()
 
         FlightPhase current_phase = FlightPhase::VerticalAscent;
 
-        ///----- LIGHT CONFIGURATION -----///
+        ///----- FLIGHT CONFIGURATION -----///
         constexpr double turn_start_altitude = 1000; // meters
         constexpr double turn_end_altitude = 5000;   // meters
         constexpr double turn_start_pitch = 90;      // degrees
-        constexpr double turn_end_pitch = 45;        // degrees
+        constexpr double turn_end_pitch = 70;        // degrees
         constexpr double turn_start_speed = 150;     // m/s
         double target_pitch = turn_start_pitch;
-        constexpr double kp = 0.05;
-        constexpr double ki = 0.02; // integral coefficient
-        constexpr double dt = 0.1;  // time between iterations in seconds
-        constexpr double kd = 0.01; // differential coefficient;
-        double previous_error = 0.0;
 
-        double integral = 0.0; // accumulation of errors
+        ///----- PID CONFIGURATION -----///
+
+        constexpr double kp = 0.05;  // Proportional component coefficients
+        constexpr double ki = 0.001; // integral component coefficients
+        constexpr double kd = 0.01;  // differential component coefficient;
+
+        ///----- PID STATE -----///
+
+        double integral = 0.0;       // accumulation of errors
+        double previous_error = 0.0; // previous error
+        bool first_sample = true;    // First PID measurement
+
+        ///----- TIME MEASUREMENT -----///
+
+        double current_time;                    // Current simulation time (s)
+        double previous_time = obj_client.ut(); // Previous simulation time (s)
+        double dt;                              // Time interval (s)
 
         ///----- TELEMETRY LOOP -----///
         for (int i = 0; i < 400; i++)
@@ -142,26 +153,48 @@ int main()
                 {
                     current_phase = FlightPhase::GravityTurn;
                     rocket_control.set_sas(false);
+
+                    integral = 0;
+                    first_sample = true;
                 }
                 break;
 
             case FlightPhase::GravityTurn:
                 target_pitch = calculate_target_pitch(altitude, turn_start_altitude, turn_end_altitude,
                                                       turn_start_pitch, turn_end_pitch);
+
                 break;
             }
 
+            // Real Time
+            current_time = obj_client.ut();
+            dt = current_time - previous_time;
+
+            if (dt <= 0)
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                continue;
+            }
+
+            previous_time = current_time;
+            // PID Calculating
             double actual_pitch = rocket_flight.pitch();
             double pitch_error = target_pitch - actual_pitch;
+            if (first_sample)
+            {
+                previous_error = pitch_error;
+                first_sample = false;
+            }
+
             double pid_p = calculate_p(pitch_error, kp);
             double pid_i = calculate_i(pitch_error, ki, dt, integral);
             double pid_d = calculate_d(pitch_error, kd, dt, previous_error);
             double pid = calculate_pid(pid_p, pid_i, pid_d);
-            double test_output = 0.0;
+            double test_output = 0;
 
             if (current_phase == FlightPhase::GravityTurn)
             {
-                test_output = calculate_pid(pid_p, 0.0, 0.0);
+                test_output = pid;
                 rocket_control.set_pitch(test_output);
             }
 
@@ -179,7 +212,10 @@ int main()
                 }
 
                 std::cout << "\n============ TEST TELEMETRY  ============" << std::endl;
+                std::cout << "PID: " << pid << std::endl;
                 std::cout << "Testing p: " << test_output << std::endl;
+                std::cout << "Real time: " << current_time << std::endl;
+                std::cout << "Diffirence: " << dt << std::endl;
 
                 std::cout << "\n============ FLIGHT TELEMETRY  ============" << std::endl;
                 std::cout << "ALTITUDE: " << rocket_orbit.altitude() / 1000 << " km" << std::endl;
@@ -187,7 +223,7 @@ int main()
                 std::cout << "APOAPSIS: " << rocket_orbit.apoapsis_altitude() / 1000 << " km" << std::endl;
                 std::cout << "PERIAPSIS: " << rocket_orbit.periapsis_altitude() / 1000 << " km" << std::endl;
 
-                std::cout << "\n============ ALTTITUDE CONTROL  ============" << std::endl;
+                std::cout << "\n============ ATTITUDE CONTROL  ============" << std::endl;
                 std::cout << "Target pitch: " << target_pitch << std::endl;
                 std::cout << "Actual pitch: " << actual_pitch << std::endl;
                 std::cout << "Pitch error: " << pitch_error << std::endl;
@@ -218,6 +254,9 @@ int main()
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }
+        rocket_control.set_pitch(0.0);
+        rocket_control.set_throttle(0.0);
+        rocket_control.set_sas(true);
     }
     else
     {
