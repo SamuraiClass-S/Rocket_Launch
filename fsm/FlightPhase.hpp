@@ -3,5 +3,8 @@
 enum class FlightPhase
 {
     VerticalAscent,
-    GravityTurn
+    GravityTurn,
+    Coasting,
+    Circularization,
+    OrbitReached
 };
