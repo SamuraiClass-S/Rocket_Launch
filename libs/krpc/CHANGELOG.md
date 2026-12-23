@@ -1,3 +1,137 @@
+## [v0.8.0]
+
+- Connections
+  - **Breaking:** Connect over one connection, removing the `stream_port` and `stream_path`
+    parameters of `connect` and `connect_local`. A server from before 0.8 refuses the
+    connection (#1219)
+  - **Breaking:** Give up after 5 seconds if the server does not accept the connection. Pass a
+    `handshake_timeout` of zero to wait for the player to approve it (#1219)
+  - Add the `handshake_timeout` and `stall_timeout` parameters (#1219)
+  - Send calls from several threads without waiting for each other's responses (#1219)
+  - Add `close`, which closes the connection for every copy of it, and tell the server when the
+    last copy is released (#1219, #1286)
+  - **Breaking:** Services, objects, streams and events hold the connection open, so they stay
+    valid once the connection object is destroyed (#1286)
+  - **Breaking:** Take the connection by reference in service, object, stream and event
+    constructors, as in `SpaceCenter sc(conn)`, and accept a temporary in a service constructor
+    (#1285, #1286)
+  - Relicense the C++ client under the MIT license (#1281)
+
+- Naming
+  - **Breaking:** Rename `krpc::Client` to `krpc::Connection`, in `krpc/connection.hpp`.
+    `krpc.hpp` includes it as before (#1332)
+  - **Breaking:** Rename `krpc::Connection` and `krpc::LocalConnection` to
+    `krpc::TCPIPTransport` and `krpc::LocalTransport`, in `krpc/transport.hpp` (#1332)
+  - **Breaking:** Rename `krpc::Object` and `krpc::Service` to `krpc::RemoteObject` and
+    `krpc::RemoteService`, in headers of the same names (#1332)
+  - **Breaking:** Convert names with `UInt`, `FoV`, a plural acronym or digits next to an
+    acronym as written, e.g. `Type::uint`, `Camera::fov` and `MapFilterType::evas` (#1339)
+
+- Services and types
+  - Add `bind` to classes with static methods, for calling them without passing the connection
+    (#1195)
+  - Generate the operators `|`, `&`, `^` and `~` for a flags enumeration (#1311)
+  - **Breaking:** Leave internal procedures, such as `KRPC::add_stream`, out of the services
+    (#1269)
+  - **Breaking:** Return `KRPC::get_status` as the struct `KRPC::ServerStatus` (#1244)
+  - Declare deprecated services and procedures `[[deprecated]]`, and deprecate each member of a
+    deprecated service, class, enumeration or structure (#1322)
+  - Fix generated headers warning about their own deprecated members, and the service
+    documentation that Doxygen warns about (#1185, #1322)
+
+- Errors
+  - **Breaking:** Derive every error of the client from the new `krpc::RemoteError`, and rename
+    `krpc::RPCError` to `krpc::ServerError` (#1333)
+  - **Breaking:** Throw a server exception with a standard equivalent as the standard exception,
+    e.g. `KRPC::ArgumentException` as `std::invalid_argument` (#1172)
+  - **Breaking:** Add the server stack trace to an exception's message (#1172)
+  - **Breaking:** Throw `ConnectionError` when the server cannot be reached, nesting the error
+    from the socket, or through a connection or object that is not connected (#1219, #1286)
+  - Add `status` and `reason` to `ConnectionError` for a refused or ended connection (#1219)
+  - Throw `std::invalid_argument` for a local socket path that is too long, or a
+    default-constructed object passed as an argument (#1333, #1377)
+  - Throw `EncodingError` for a tuple of the wrong length, which crashed, and for a null
+    function value of a type that cannot hold one (#1194, #1333)
+  - Raise the exception types of the `KRPC` service without first creating a `KRPC` service
+    object (#1269)
+
+- Streams and events
+  - **Breaking:** Remove a stream or event from the server when its last copy is destroyed, and
+    remove `Client::remove_stream` and the `Stream` constructor taking a stream id (#1219)
+  - **Breaking:** Throw `StreamError` when the server removes a stream or event (#1333)
+  - **Breaking:** Wait with no deadline in `Stream::wait` and `Event::wait` by default, or for an
+    infinite timeout, and throw `std::invalid_argument` for a negative or NaN one (#1219)
+  - **Breaking:** Remove `Client::Returns::event`, as a call that returns an event uses
+    `Returns::stream` (#1266)
+  - Stream a procedure or server side function with no value as a `Stream<void>` (#1198)
+
+- Server side functions
+  - Add `krpc::compile` for a function built with the expression API (#1269)
+  - Add a static `_call_template` function for each member, for
+    `Expression::call_with_arguments` (#1352)
+
+## [v0.7.0]
+
+- Streams and events
+  - **Breaking:** Start a stream when it is added, removing `Stream::start` and `Event::start`
+    (#1122)
+  - **Breaking:** Remove `Client::freeze_streams` and `Client::thaw_streams`. Calls made while
+    holding the tick with `KRPC::hold_tick` give values from one physics tick (#1118)
+  - **Breaking:** Return a `krpc::Condition` from the `get_condition` methods and
+    `Client::get_stream_update_condition`, locked with a `krpc::RecursiveMutex` (#1122)
+  - Return `true` from `Stream::wait` and `Event::wait` on an update, and `false` on a timeout
+    (#1122)
+  - Wait for a stream's first value when reading it (#1122)
+  - End a stream on an error from the server, and every stream with `krpc::ConnectionError`
+    when the connection closes or fails (#1122)
+  - Throw `krpc::StreamError` when reading or waiting on a removed stream or event, or on a
+    client with no stream connection (#1122, #1109)
+  - Add `add_end_callback` to streams and events, called with the exception that ends the
+    stream (#1122)
+  - Call a callback added to a stream or event straight away for a value or firing already
+    received (#1122)
+  - Fix `Event::wait` missing an earlier firing, and a thread waiting on a stream staying
+    blocked when the stream is removed (#1122, #1090)
+  - Fix the stream update thread spinning after the server closes the connection, and ending the
+    process on a bad message or a throwing callback (#1122)
+  - Fix data races between a stream update and reading the value or changing the callbacks
+    (#1090, #1108)
+  - Fix use of freed memory by streams and callbacks once the client, stream or event they came
+    from is moved or destroyed (#1122)
+  - Fix two copies of a stream sharing one condition lock, a removed stream returning its last
+    value, and a second removal removing a newer stream (#1122, #1090)
+
+- Server side functions
+  - Add `krpc::run`, which runs a server side function within a single physics tick and returns
+    its value (#1129)
+  - Add `krpc::add_stream` and `krpc::add_event`, which stream a server side function and create
+    an event from one (#1129)
+  - Add `krpc::get_object_id`, which returns the id of a remote object for
+    `Expression::constant_object` (#1160)
+
+- Types
+  - **Breaking:** Support null for any nullable type, held as `std::optional`, including a
+    structure field, list element, tuple item and dictionary value (#1017, #1091)
+  - Support structure types, generated as a `struct` with a constructor, equality, ordering and
+    a `std::hash` over its fields (#1066)
+  - Add `krpc::hash_value` and `krpc::hash`, which hash any type the client carries, so a tuple
+    or a collection can key an unordered container (#1067)
+  - Include the header of every service a service header uses, so service headers can be
+    included in any order (#1150)
+  - Fix a stream of an enumeration or structure, and a procedure with a collection of
+    enumerations, failing to compile (#1094, #1044)
+
+- Connections
+  - **Breaking:** Send protocol version 1 when connecting, and fail to connect to a server from
+    before 0.7 (#1162)
+  - Add `krpc::connect_local`, which connects to a server on the same machine over a unix domain
+    socket (#1065)
+  - Add a `timeout` parameter to `krpc::connect`, bounding how long a connection is waited for
+    (#1065)
+  - Fix `krpc::Connection::close` failing to link (#1065)
+  - Reduce the cost of a remote procedure call, most for one that carries a collection (#1056)
+  - Update to protobuf v36.2 and ASIO 1.38.2 (#1139)
+
 ## [v0.6.0]
 - Update to protobuf v35.1 (#850)
 - Update to ASIO 1.38.0 (#850)

@@ -9,10 +9,10 @@
 #include <thread>
 #include <chrono>
 #include "math/math_utils.hpp"
-#include "math/vector3.hpp"
+#include "control/pid_controller.hpp"
 
 ///-----ABBREVIATION-----///
-using Client = krpc::Client;
+using Client = krpc::Connection;
 using SpaceCenter = krpc::services::SpaceCenter;
 using SpaceVessel = SpaceCenter::Vessel;
 using SpaceStage = SpaceCenter::Stage;
@@ -23,6 +23,7 @@ using ResourceVector = std::vector<SpaceCenter::Resource>;
 using SpaceResources = SpaceCenter::Resources;
 using SpaceResource = SpaceCenter::Resource;
 using SpaceFlight = SpaceCenter::Flight;
+using OptionalVessel = std::optional<SpaceCenter::Vessel>;
 
 ///-----MATH_FUNCTIONS-----///
 
@@ -103,6 +104,17 @@ void print_telemetry(const std::string &vessel_name,
 float calculate_pitch_by_altitude(float heading, double current_alt, float start_alt, float final_alt, float shape)
 {
     return heading * pow(1 - (current_alt - start_alt) / (final_alt - start_alt), shape);
+}
+
+int main()
+{
+
+    Client conn = krpc::connect("Launch", "127.0.0.1", 50000);
+    SpaceCenter obj_client(conn);
+    OptionalVessel vessel = obj_client.active_vessel();
+
+    std::cout << "Connection established\n";
+    std::cin.get();
 }
 
 ///-----MAIN-----///
@@ -227,6 +239,7 @@ int dont_touch () {
     }
 }*/
 
+/*
 int main()
 {
     setlocale(LC_ALL, "ukr");
@@ -254,4 +267,4 @@ int main()
     {
         std::cerr << e.what() << '\n';
     }
-}
+}*/
