@@ -1,3 +1,4 @@
 .vscode/
 build/
 /build-krpc08/
+flight_log.txt
