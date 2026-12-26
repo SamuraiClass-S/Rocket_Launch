@@ -108,6 +108,7 @@ int main()
         constexpr double target_periapsis = 200000; // Target goal
         constexpr double preparation_time = 60.0;   // Preparation time before apoapsis
         constexpr double orbit_tolerance = 5000.0;  // meters
+        constexpr double burn_start_delay = 1.5;    // seconds
 
         // ----- CELESTIAL BODY PARAMETERS -----
 
@@ -345,7 +346,7 @@ int main()
                 target_pitch = prograde_pitch;
                 target_heading = prograde_heading;
 
-                if (!burn_started && circularization_burn_time > 0 && time_to_apoapsis <= circularization_burn_time / 2)
+                if (!burn_started && circularization_burn_time > 0 && time_to_apoapsis <= circularization_burn_time / 2 - burn_start_delay)
                 {
                     rocket_control.set_throttle(1);
                     burn_started = true;
